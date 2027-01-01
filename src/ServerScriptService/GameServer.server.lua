@@ -3,10 +3,13 @@ local ReplicatedStorage=game:GetService('ReplicatedStorage')
 local DataStoreService=game:GetService('DataStoreService')
 local Catalog=require(ReplicatedStorage:WaitForChild('CardCatalog'))
 local store, ranks
-local datastoreReady = pcall(function()
- store=DataStoreService:GetDataStore('ACL_Player_v1')
- ranks=DataStoreService:GetOrderedDataStore('ACL_Ranking_v1')
-end)
+local datastoreReady = false
+if game.GameId ~= 0 then
+ datastoreReady = pcall(function()
+  store=DataStoreService:GetDataStore('ACL_Player_v1')
+  ranks=DataStoreService:GetOrderedDataStore('ACL_Ranking_v1')
+ end)
+end
 if not datastoreReady then warn('ACL: DataStore indisponível; progresso temporário nesta sessão.') end
 local rng=Random.new()
 local remote=Instance.new('RemoteFunction')
