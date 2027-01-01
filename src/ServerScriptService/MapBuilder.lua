@@ -99,15 +99,15 @@ function Map.Build(onSlot)
   portal.CanCollide=false
   local surface=Instance.new("SurfaceGui")
   surface.Name="AnimatedVoid";surface.Face=Enum.NormalId.Front
-  surface.LightInfluence=0;surface.PixelsPerStud=40;surface.Parent=portal
+  surface.LightInfluence=0;surface.CanvasSize=Vector2.new(800,960);surface.Parent=portal
   local canvas=Instance.new("Frame")
   canvas.Size=UDim2.fromScale(1,1);canvas.BorderSizePixel=0
-  canvas.BackgroundColor3=Color3.fromRGB(12,2,35);canvas.ClipsDescendants=true;canvas.Parent=surface
+  canvas.BackgroundColor3=Color3.new(1,1,1);canvas.ClipsDescendants=true;canvas.Parent=surface
   local gradient=Instance.new("UIGradient")
   gradient.Color=ColorSequence.new({
    ColorSequenceKeypoint.new(0,Color3.fromRGB(15,3,44)),
    ColorSequenceKeypoint.new(.3,Color3.fromRGB(95,22,188)),
-   ColorSequenceKeypoint.new(.5,Color3.fromRGB(185,91,255)),
+   ColorSequenceKeypoint.new(.5,Color3.fromRGB(6,1,23)),
    ColorSequenceKeypoint.new(.7,Color3.fromRGB(79,18,168)),
    ColorSequenceKeypoint.new(1,Color3.fromRGB(13,2,39))
   })
@@ -121,7 +121,7 @@ function Map.Build(onSlot)
    local round=Instance.new("UICorner");round.CornerRadius=UDim.new(1,0);round.Parent=disk
    local stroke=Instance.new("UIStroke")
    stroke.Color=index%2==0 and Color3.fromRGB(205,117,255) or Color3.fromRGB(100,44,224)
-   stroke.Thickness=12-index*2;stroke.Transparency=.12;stroke.Parent=disk
+   stroke.Thickness=15-index*1.7;stroke.Transparency=.12;stroke.Parent=disk
    local spin=Instance.new("UIGradient")
    spin.Transparency=NumberSequence.new({
     NumberSequenceKeypoint.new(0,.9),NumberSequenceKeypoint.new(.2,0),
@@ -129,31 +129,22 @@ function Map.Build(onSlot)
     NumberSequenceKeypoint.new(1,.9)
    })
    spin.Parent=stroke
-   task.spawn(function()
-    while disk.Parent do
-     local tween=TweenService:Create(spin,TweenInfo.new(3+index,Enum.EasingStyle.Linear),{Rotation=spin.Rotation+(index%2==0 and -360 or 360)})
-     tween:Play();tween.Completed:Wait()
-    end
-   end)
   end
-  for i=1,3 do ring(i) end
-  task.spawn(function()
-   while canvas.Parent do
-    local t=TweenService:Create(gradient,TweenInfo.new(5,Enum.EasingStyle.Linear),{Rotation=gradient.Rotation+360})
-    t:Play();t.Completed:Wait()
-   end
-  end)
+  for i=1,6 do ring(i) end
+  local reverse=surface:Clone()
+  reverse.Face=Enum.NormalId.Back
+  reverse.Parent=portal
   for _,x in ipairs({-11.5,11.5}) do
    local column=part(portalModel,"ObsidianPillar",Vector3.new(3,28,3),CFrame.new(x,14,z),Color3.fromRGB(24,19,40),Enum.Material.Slate)
    column.CanCollide=false
-   local rune=part(portalModel,"ArcaneRune",Vector3.new(.45,25,.4),CFrame.new(x,14,z-1.7),violet,Enum.Material.Neon)
+   local rune=part(portalModel,"ArcaneRune",Vector3.new(.45,25,.4),CFrame.new(x,14,z-math.sign(z)*1.7),violet,Enum.Material.Neon)
    rune.CanCollide=false;rune.Transparency=.18
   end
   local arch=part(portalModel,"ObsidianArch",Vector3.new(26,3,3),CFrame.new(0,28,z),Color3.fromRGB(24,19,40),Enum.Material.Slate)
   arch.CanCollide=false
-  local edge=part(portalModel,"ArcaneCrown",Vector3.new(20,.5,.45),CFrame.new(0,26.2,z-1.6),violet,Enum.Material.Neon)
+  local edge=part(portalModel,"ArcaneCrown",Vector3.new(20,.5,.45),CFrame.new(0,26.2,z-math.sign(z)*1.6),violet,Enum.Material.Neon)
   edge.CanCollide=false
-  local attach=Instance.new("Attachment");attach.Parent=portal
+  
   local particles=Instance.new("ParticleEmitter")
   particles.Name="VoidSparks";particles.Texture="rbxasset://textures/particles/sparkles_main.dds"
   particles.Color=ColorSequence.new(Color3.fromRGB(130,60,245),Color3.fromRGB(220,135,255))
@@ -161,7 +152,7 @@ function Map.Build(onSlot)
   particles.Speed=NumberRange.new(1,5);particles.SpreadAngle=Vector2.new(180,180)
   particles.Size=NumberSequence.new(.65,0)
   particles.Transparency=NumberSequence.new(.15,1)
-  particles.Parent=attach
+  particles.Parent=portal
   local glow=Instance.new("PointLight")
   glow.Color=violet;glow.Brightness=2;glow.Range=28;glow.Parent=portal
   task.spawn(function()
@@ -266,7 +257,7 @@ function Map.RailCard(card)
  local model=Instance.new("Model")
  model.Name="Rail_"..card.id
  model.Parent=rail
- local holder=part(model,"Card",Vector3.new(7,10,.5),CFrame.new(0,7,-182),Color3.fromRGB(25,29,48))
+ local holder=part(model,"Card",Vector3.new(7,10,.5),CFrame.new(0,7,-194),Color3.fromRGB(25,29,48))
  holder.CanCollide=false
  decorateCard(holder,card)
  local prompt=Instance.new("ProximityPrompt")
