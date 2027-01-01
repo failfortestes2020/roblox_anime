@@ -26,14 +26,16 @@ jobs:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           ROBLOX_CREATOR_ID: ${{ vars.ROBLOX_CREATOR_ID }}
         run: python tools/upload_assets.py
+      - name: Gerar modulo Luau com IDs de imagens
+        run: python tools/generate_asset_module.py
       - name: Salvar IDs no GitHub
         run: |
-          if git diff --quiet -- assets/asset_ids.json; then
+          if git diff --quiet -- assets/asset_ids.json src/ReplicatedStorage/AssetIds.lua; then
             echo "Nenhum ID novo."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/asset_ids.json
+          git add assets/asset_ids.json src/ReplicatedStorage/AssetIds.lua
           git commit -m "chore: record Roblox image asset IDs"
           git push
