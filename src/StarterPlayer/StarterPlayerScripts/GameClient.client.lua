@@ -55,7 +55,7 @@ local function cardTile(card,quantity)
  local image=create('ImageLabel',tile,{Position=UDim2.new(0,7,0,7),Size=UDim2.new(1,-14,0,174),BackgroundColor3=Color3.fromRGB(48,46,62),BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=card.image or ''})
  create('UICorner',image,{CornerRadius=UDim.new(0,7)})
  if not card.image or card.image=='' then
-  create('TextLabel',image,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text='ARTE EM BREVE\\n'..string.upper(card.rarity),TextColor3=tint,TextScaled=true,Font=Enum.Font.GothamBold,TextWrapped=true})
+  create('TextLabel',image,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text='ARTE EM BREVE\n'..string.upper(card.rarity),TextColor3=tint,TextScaled=true,Font=Enum.Font.GothamBold,TextWrapped=true})
  end
  create('TextLabel',tile,{Position=UDim2.new(0,6,0,184),Size=UDim2.new(1,-12,0,25),BackgroundTransparency=1,Text=card.name,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextScaled=true,TextWrapped=true})
  create('TextLabel',tile,{Position=UDim2.new(0,6,0,211),Size=UDim2.new(1,-12,0,27),BackgroundTransparency=1,Text=string.format('%s  |  %d PTS  |  x%d',string.upper(card.rarity),card.power,quantity),TextColor3=tint,Font=Enum.Font.GothamMedium,TextScaled=true})
