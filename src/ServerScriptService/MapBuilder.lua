@@ -98,6 +98,34 @@ function Map.Build(onSlot)
  end
  return bases
 end
+local function decorateCard(board,card)
+ local rarityColors={Common=Color3.fromRGB(175,180,190),Rare=Color3.fromRGB(70,145,255),Epic=Color3.fromRGB(180,95,255),Legendary=Color3.fromRGB(255,196,48),Mythic=Color3.fromRGB(255,80,110),Secret=Color3.fromRGB(65,240,220)}
+ local accent=rarityColors[card.rarity] or Color3.new(1,1,1)
+ for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
+  local gui=Instance.new("SurfaceGui")
+  gui.Name="CardArtwork";gui.Face=face;gui.PixelsPerStud=65;gui.LightInfluence=0;gui.Parent=board
+  local art=Instance.new("ImageLabel")
+  art.Name="CharacterArt";art.Size=UDim2.fromScale(1,1);art.BackgroundColor3=Color3.fromRGB(30,34,49)
+  art.BorderSizePixel=0;art.Image=card.image or "";art.ScaleType=Enum.ScaleType.Crop;art.Parent=gui
+  if not card.image or card.image=="" then
+   local placeholder=Instance.new("TextLabel")
+   placeholder.Size=UDim2.fromScale(1,1);placeholder.BackgroundTransparency=1
+   placeholder.Text=string.upper(string.sub(card.name,1,1));placeholder.Font=Enum.Font.GothamBlack
+   placeholder.TextScaled=true;placeholder.TextColor3=accent;placeholder.Parent=art
+  end
+  local function caption(name,position,size,value,bg,textColor)
+   local label=Instance.new("TextLabel")
+   label.Name=name;label.Position=position;label.Size=size;label.BackgroundColor3=bg
+   label.BackgroundTransparency=.12;label.BorderSizePixel=0;label.Text=value
+   label.TextColor3=textColor;label.Font=Enum.Font.GothamBold
+   label.TextScaled=true;label.TextWrapped=true;label.Parent=gui
+   local limit=Instance.new("UITextSizeConstraint");limit.MaxTextSize=38;limit.MinTextSize=10;limit.Parent=label
+  end
+  caption("Price",UDim2.fromScale(.07,.035),UDim2.fromScale(.86,.13),"$"..tostring(card.price or 0),Color3.fromRGB(16,21,31),Color3.fromRGB(255,228,118))
+  caption("CharacterName",UDim2.fromScale(.035,.76),UDim2.fromScale(.93,.13),card.name,Color3.fromRGB(16,21,31),Color3.new(1,1,1))
+  caption("Rarity",UDim2.fromScale(.17,.895),UDim2.fromScale(.66,.085),string.upper(card.rarity),Color3.fromRGB(16,21,31),accent)
+ end
+end
 function Map.RailCard(card)
  local world=Workspace:FindFirstChild("ACL_World")
  local rail=world and world:FindFirstChild("CardRail")
@@ -107,18 +135,7 @@ function Map.RailCard(card)
  model.Parent=rail
  local holder=part(model,"Card",Vector3.new(7,10,.5),CFrame.new(0,7,-182),Color3.fromRGB(25,29,48))
  holder.CanCollide=false
- local gui=Instance.new("SurfaceGui")
- gui.Face=Enum.NormalId.Front;gui.PixelsPerStud=45;gui.Parent=holder
- local label=Instance.new("TextLabel")
- label.Size=UDim2.fromScale(1,1);label.BackgroundColor3=Color3.fromRGB(24,28,45)
- label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true
- label.Font=Enum.Font.GothamBold;label.Text=card.name;label.Parent=gui
- if card.image and card.image~="" then
-  local image=Instance.new("ImageLabel")
-  image.Size=UDim2.fromScale(1,.8);image.BackgroundTransparency=1
-  image.Image=card.image;image.ScaleType=Enum.ScaleType.Fit;image.Parent=gui
-  label.Position=UDim2.fromScale(0,.8);label.Size=UDim2.fromScale(1,.2)
- end
+ decorateCard(holder,card)
  local prompt=Instance.new("ProximityPrompt")
  prompt.ActionText="Coletar carta";prompt.ObjectText=card.name
  prompt.MaxActivationDistance=12;prompt.HoldDuration=.4;prompt.Parent=holder
@@ -132,11 +149,6 @@ function Map.Display(base,slot,card)
  local facing=side==-1 and -math.pi/2 or math.pi/2
  local board=part(pedestal,"CardDisplay",Vector3.new(6,8,.4),pedestal.CFrame*CFrame.new(0,4.6,0)*CFrame.Angles(0,facing,0),Color3.fromRGB(25,29,48))
  board.CanCollide=false
- local surface=Instance.new("SurfaceGui");surface.Face=Enum.NormalId.Front;surface.PixelsPerStud=50;surface.Parent=board
- local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundColor3=Color3.fromRGB(24,27,44);label.TextColor3=Color3.new(1,1,1);label.Font=Enum.Font.GothamBold;label.TextScaled=true;label.TextWrapped=true;label.Text=card.name.."\n$"..card.income.."/s";label.Parent=surface
- if card.image and card.image~="" then
-  local image=Instance.new("ImageLabel");image.Size=UDim2.fromScale(1,.77);image.BackgroundTransparency=1;image.Image=card.image;image.ScaleType=Enum.ScaleType.Fit;image.Parent=surface
-  label.Position=UDim2.fromScale(0,.77);label.Size=UDim2.fromScale(1,.23)
- end
+ decorateCard(board,card)
 end
 return Map
