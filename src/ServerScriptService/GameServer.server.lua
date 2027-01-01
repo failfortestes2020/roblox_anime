@@ -1,7 +1,7 @@
 local Players=game:GetService('Players')
 local ReplicatedStorage=game:GetService('ReplicatedStorage')
 local DataStoreService=game:GetService('DataStoreService')
-local TweenService=game:GetService('TweenService')
+local RunService=game:GetService('RunService')
 local Catalog=require(ReplicatedStorage:WaitForChild('CardCatalog'))
 local Map=require(script.Parent:WaitForChild('MapBuilder'))
 local store, ranks
@@ -91,14 +91,24 @@ local function spawnRailCard()
   data.collection[card.id]=(data.collection[card.id] or 0)+1
   model:Destroy()
  end)
- local direction=rng:NextInteger(0,1)==0
- local startZ=direction and -182 or 182
- local endZ=-startZ
- holder.CFrame=CFrame.new(0,7,startZ)
- local tween=TweenService:Create(holder,TweenInfo.new(75,Enum.EasingStyle.Linear),{CFrame=CFrame.new(0,7,endZ)})
- tween:Play()
- tween.Completed:Connect(function()
-  if model.Parent then model:Destroy() end
+ local startZ=-182
+ local endZ=182
+ local duration=75
+ local started=os.clock()
+ local connection
+ connection=RunService.Heartbeat:Connect(function()
+  if not model.Parent or not holder.Parent then
+   if connection then connection:Disconnect() end
+   return
+  end
+  local progress=math.clamp((os.clock()-started)/duration,0,1)
+  local z=startZ+(endZ-startZ)*progress
+  local rotation=(os.clock()-started)*math.rad(18)
+  holder.CFrame=CFrame.new(0,7,z)*CFrame.Angles(0,rotation,0)
+  if progress>=1 then
+   connection:Disconnect()
+   model:Destroy()
+  end
  end)
  model.Destroying:Connect(function() activeRail-=1 end)
 end
