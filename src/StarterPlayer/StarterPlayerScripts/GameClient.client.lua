@@ -67,120 +67,16 @@ updateInventory=function()
  for i,item in ipairs(items) do
   local card=item.card
   local selected=state.selectedCardId==card.id
-  local b=create('TextButton',inventoryScroll,{LayoutOrder=i,Size=UDim2.fromOffset(110,52),BackgroundColor3=selected and Color3.fromRGB(72,115,88) or Color3.fromRGB(46,53,75),Text=card.name..' x'..item.qty..'\\n
- for _,child in ipairs(scroller:GetChildren()) do if child:IsA('TextLabel') or child:IsA('Frame') then child:Destroy() end end
-end
-local function entry(text,color)
- local label=create('TextLabel',scroller,{Size=UDim2.new(1,-10,0,48),BackgroundColor3=Color3.fromRGB(32,37,59),BorderSizePixel=0,Text='  '..text,TextColor3=color or Color3.new(1,1,1),TextSize=15,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true})
- create('UICorner',label,{CornerRadius=UDim.new(0,8)})
-end
-local function cardTile(card,quantity,locked)
- local tint=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
- local tile=create('Frame',scroller,{Size=UDim2.fromOffset(174,248),BackgroundColor3=Color3.fromRGB(31,33,49),BorderSizePixel=0})
- create('UICorner',tile,{CornerRadius=UDim.new(0,12)})
- create('UIStroke',tile,{Color=tint,Thickness=3})
- local image=create('ImageLabel',tile,{Position=UDim2.new(0,7,0,7),Size=UDim2.new(1,-14,0,174),BackgroundColor3=Color3.fromRGB(48,46,62),BorderSizePixel=0,ScaleType=Enum.ScaleType.Fit,Image=card.image or ''})
- create('UICorner',image,{CornerRadius=UDim.new(0,7)})
- if not card.image or card.image=='' then
-  create('TextLabel',image,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text='ARTE EM BREVE\n'..string.upper(card.rarity),TextColor3=tint,TextScaled=true,Font=Enum.Font.GothamBold,TextWrapped=true})
- end
- create('TextLabel',tile,{Position=UDim2.new(0,6,0,184),Size=UDim2.new(1,-12,0,25),BackgroundTransparency=1,Text=card.name,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextScaled=true,TextWrapped=true})
- create('TextLabel',tile,{Position=UDim2.new(0,6,0,211),Size=UDim2.new(1,-12,0,27),BackgroundTransparency=1,Text=string.format('%s  |  $%d/s  |  x%d',string.upper(card.rarity),card.income,quantity),TextColor3=tint,Font=Enum.Font.GothamMedium,TextScaled=true})
- if locked then
-  create('TextLabel',image,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.fromScale(.5,1),Size=UDim2.new(1,0,0,27),BackgroundColor3=Color3.fromRGB(18,20,34),BackgroundTransparency=.15,Text='NÃO OBTIDA',TextColor3=Color3.fromRGB(220,222,233),TextSize=12,Font=Enum.Font.GothamBold})
- end
- return tile
-end
-local function gridMode()
- local layout=scroller:FindFirstChildOfClass('UIListLayout')
- if layout then layout:Destroy() end
- if not scroller:FindFirstChildOfClass('UIGridLayout') then
-  create('UIGridLayout',scroller,{CellSize=UDim2.fromOffset(174,248),CellPadding=UDim2.fromOffset(12,12),SortOrder=Enum.SortOrder.LayoutOrder})
- end
-end
-local function listMode()
- local layout=scroller:FindFirstChildOfClass('UIGridLayout')
- if layout then layout:Destroy() end
- if not scroller:FindFirstChildOfClass('UIListLayout') then
-  create('UIListLayout',scroller,{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder})
- end
-end
-local function collection()
- clear()
- gridMode()
- if not state then return end
- local owned={}
- for id,qty in pairs(state.collection) do local card=Catalog.Get(id);if card then table.insert(owned,{card=card,qty=qty}) end end
- table.sort(owned,function(a,b) return a.card.power>b.card.power end)
- notice.Text=string.format('Coleção: %d/%d | Na base: %d/6 | Feche o menu e use E nos slots',#owned,#Catalog.Cards,(function() local n=0;for _ in pairs(state.slots or {}) do n+=1 end;return n end)())
- if #owned==0 then cardTile(Catalog.Cards[1],0) end
- for _,item in ipairs(owned) do cardTile(item.card,item.qty) end
-end
-openBtn.MouseButton1Click:Connect(function()
- if busy then return end
- busy=true
- local result=request('open')
- if result and result.cardId then
-  local card=Catalog.Get(result.cardId)
-  notice.Text='VOCÊ ENCONTROU: '..card.name..' ['..card.rarity..']!'
-  clear()
-  gridMode()
-  cardTile(card,1)
- end
- task.wait(.3)
- busy=false
-end)
-collectionBtn.MouseButton1Click:Connect(collection)
-previewBtn.MouseButton1Click:Connect(function()
- clear()
- gridMode()
- local owned=state and state.collection or {}
- local sorted={}
- for _,card in ipairs(Catalog.Cards) do table.insert(sorted,card) end
- local order={Secret=6,Mythic=5,Legendary=4,Epic=3,Rare=2,Common=1}
- table.sort(sorted,function(a,b)
-  local ar,br=order[a.rarity] or 0,order[b.rarity] or 0
-  if ar~=br then return ar>br end
-  return a.name<b.name
- end)
- local count=0
- for _,card in ipairs(sorted) do
-  local qty=owned[card.id] or 0
-  if qty>0 then count+=1 end
-  cardTile(card,qty,qty==0)
- end
- notice.Text=string.format('CATÁLOGO COMPLETO: %d / %d desbloqueadas',count,#sorted)
-end)
-rankBtn.MouseButton1Click:Connect(function()
- if busy then return end
- busy=true
- local result=request('ranking')
- clear()
- listMode()
- if result then
-  notice.Text=result.rankingAvailable and 'TOP 10 COLECIONADORES' or 'Ranking indisponível no momento (DataStore)'
-  for i,item in ipairs(result.ranking or {}) do entry(string.format('#%d  %s  —  $%d/s',i,item.name,item.score)) end
-  if #(result.ranking or {})==0 then entry('Nenhuma pontuação publicada ainda. Aguarde o salvamento.') end
- end
- busy=false
-end)
-request('state')
-collection()
-task.spawn(function()
- while gui.Parent do
-  task.wait(10)
-  request('state')
- end
-end)
-..card.income..'/s',TextWrapped=true,TextScaled=true,TextColor3=Catalog.Colors[card.rarity] or Color3.new(1,1,1),Font=Enum.Font.GothamBold,BorderSizePixel=0})
-  create('UICorner',b,{CornerRadius=UDim.new(0,7)})
-  b.MouseButton1Click:Connect(function()
+  local caption=card.name..' x'..tostring(item.qty)..' | '..tostring(card.income)..'/s'
+  local btn=create('TextButton',inventoryScroll,{LayoutOrder=i,Size=UDim2.fromOffset(110,52),BackgroundColor3=selected and Color3.fromRGB(72,115,88) or Color3.fromRGB(46,53,75),Text=caption,TextWrapped=true,TextScaled=true,TextColor3=Catalog.Colors[card.rarity] or Color3.new(1,1,1),Font=Enum.Font.GothamBold,BorderSizePixel=0})
+  create('UICorner',btn,{CornerRadius=UDim.new(0,7)})
+  btn.MouseButton1Click:Connect(function()
    local result=request('select:'..card.id)
    if result and not result.error then notice.Text='Selecionada: '..card.name..'. Pressione E em um slot vazio.' end
   end)
  end
  inventoryScroll.CanvasSize=UDim2.fromOffset(#items*116,0)
- inventoryTitle.Text='INVENTÁRIO | '..#items..' tipos de cartas | Clique para selecionar'
+ inventoryTitle.Text='INVENTARIO | '..#items..' tipos de cartas | Clique para selecionar'
 end
 local function clear()
  for _,child in ipairs(scroller:GetChildren()) do if child:IsA('TextLabel') or child:IsA('Frame') then child:Destroy() end end
