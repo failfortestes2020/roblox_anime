@@ -150,7 +150,16 @@ remote.OnServerInvoke=function(player,action)
  if action=='remove' then
   return {error='Use a acao remove:numero do slot',state=snapshot(data)}
  end
- local slotNumber=action:match('^remove:(%d+)
+ local slotNumber=action:match('^remove:(%d+)')
+ if slotNumber then
+  local slot=tonumber(slotNumber)
+  if slot and slot>=1 and slot<=6 then
+   data.slots[slot]=nil
+   refreshBase(player)
+   return {state=snapshot(data)}
+  end
+ end
+ if action=='ranking' then
   local entries={}
   local ok,pages=false,nil
   if datastoreReady then ok,pages=pcall(function() return ranks:GetSortedAsync(false,10) end) end
@@ -174,5 +183,4 @@ task.spawn(function()
   task.wait(90)
   for player in pairs(sessions) do task.spawn(save,player) end
  end
-end)  local slotNumber=action:match('^remove:(%d+)')
-
+end)
