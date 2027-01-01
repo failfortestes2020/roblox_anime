@@ -54,13 +54,23 @@ function Map.Build(onSlot)
   part(model,"FrontSignPanel",Vector3.new(31,5,1),at(0,20,-36.3),steel,Enum.Material.Metal)
   local title=sign(model,"BASE "..i.." | LIVRE",at(0,20,-37),Vector3.new(30,4,1))
   for _,x in ipairs({-22,0,22}) do
-   local light=part(model,"CeilingLight",Vector3.new(12,.3,3),at(x,21,0),Color3.fromRGB(195,224,255),Enum.Material.Neon)
-   light.CanCollide=false
+   for _,z in ipairs({-19,19}) do
+    local fixture=part(model,"CeilingLight",Vector3.new(14,.35,5),at(x,21,z),Color3.fromRGB(240,245,255),Enum.Material.Neon)
+    fixture.CanCollide=false
+    local lamp=Instance.new("PointLight")
+    lamp.Name="WarehouseLighting"
+    lamp.Brightness=2.5
+    lamp.Range=48
+    lamp.Color=Color3.fromRGB(245,247,255)
+    lamp.Shadows=false
+    lamp.Parent=fixture
+   end
   end
   local slots={}
   for n=1,6 do
-   local col=(n-1)%3;local row=math.floor((n-1)/3)
-   local pos=at((col-1)*18,0,(row-.5)*25)
+   local side=n<=3 and -1 or 1
+   local row=(n-1)%3
+   local pos=at(side*25,0,(row-1)*21)
    local pedestal=part(model,"Slot_"..n,Vector3.new(9,1,9),pos*CFrame.new(0,.6,0),Color3.fromRGB(66,72,99))
    part(model,"SlotGlow_"..n,Vector3.new(9.3,.2,9.3),pos*CFrame.new(0,.1,0),color,Enum.Material.Neon)
    local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Posicionar carta";prompt.ObjectText="Slot "..n;prompt.HoldDuration=.2;prompt.MaxActivationDistance=12;prompt.Parent=pedestal
