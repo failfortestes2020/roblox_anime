@@ -17,27 +17,52 @@ end
 function Map.Build(onSlot)
  local old=Workspace:FindFirstChild("ACL_World");if old then old:Destroy() end
  local world=Instance.new("Folder");world.Name="ACL_World";world.Parent=Workspace
- part(world,"Island",Vector3.new(330,2,330),CFrame.new(0,-2,0),Color3.fromRGB(28,33,45),Enum.Material.Slate)
+ part(world,"Island",Vector3.new(440,2,440),CFrame.new(0,-2,0),Color3.fromRGB(28,33,45),Enum.Material.Slate)
  part(world,"CentralPlaza",Vector3.new(65,1,65),CFrame.new(0,-.5,0),Color3.fromRGB(53,61,85),Enum.Material.Concrete)
  part(world,"CentralMonument",Vector3.new(10,16,10),CFrame.new(0,8,0),Color3.fromRGB(93,79,155),Enum.Material.Neon)
  local spawn=Instance.new("SpawnLocation");spawn.Name="CentralSpawn";spawn.Size=Vector3.new(10,1,10);spawn.CFrame=CFrame.new(0,1,24);spawn.Anchored=true;spawn.Neutral=true;spawn.Parent=world
  local bases={}
  for i=1,10 do
   local angle=(i-1)*math.pi/5
-  local center=Vector3.new(math.cos(angle)*105,0,math.sin(angle)*105)
+  local center=Vector3.new(math.cos(angle)*150,0,math.sin(angle)*150)
   local model=Instance.new("Model");model.Name="Base_"..i;model:SetAttribute("OwnerUserId",0);model.Parent=world
   local color=COLORS[(i-1)%#COLORS+1]
-  part(model,"Platform",Vector3.new(44,1,38),CFrame.new(center+Vector3.new(0,-.4,0)),Color3.fromRGB(43,48,67))
-  part(model,"Trim",Vector3.new(46,.35,40),CFrame.new(center+Vector3.new(0,-.95,0)),color,Enum.Material.Neon)
-  local direction=Vector3.new(-math.cos(angle),0,-math.sin(angle))
-  local face=CFrame.lookAt(center+Vector3.new(0,5,0),center+direction*10+Vector3.new(0,5,0))
-  local title=sign(model,"BASE "..i.." | LIVRE",face*CFrame.new(0,0,17),Vector3.new(30,5,1))
+  local origin=CFrame.lookAt(center,Vector3.new(0,0,0))
+  local function at(x,y,z) return origin*CFrame.new(x,y,z) end
+  local steel=Color3.fromRGB(52,60,76)
+  local wall=Color3.fromRGB(82,91,108)
+  local glass=Color3.fromRGB(35,53,70)
+  part(model,"WarehouseFloor",Vector3.new(68,1,70),at(0,-.3,0),Color3.fromRGB(47,52,64),Enum.Material.Concrete)
+  part(model,"FoundationTrim",Vector3.new(70,.35,72),at(0,-.95,0),color,Enum.Material.Neon)
+  part(model,"Roof",Vector3.new(70,2,72),at(0,23,0),steel,Enum.Material.Metal)
+  part(model,"BackWall",Vector3.new(68,23,2),at(0,11,35),wall,Enum.Material.Concrete)
+  for _,x in ipairs({-34,34}) do
+   part(model,"SideWall",Vector3.new(2,23,70),at(x,11,0),wall,Enum.Material.Concrete)
+   for _,z in ipairs({-22,0,22}) do
+    local window=part(model,"SealedSideWindow",Vector3.new(2.2,7,10),at(x,14,z),glass,Enum.Material.Glass)
+    window.Transparency=.2
+    part(model,"WindowBar",Vector3.new(2.5,7,.6),at(x,14,z),steel,Enum.Material.Metal)
+   end
+  end
+  part(model,"FrontLeft",Vector3.new(17,23,2),at(-25.5,11,-35),wall,Enum.Material.Concrete)
+  part(model,"FrontRight",Vector3.new(17,23,2),at(25.5,11,-35),wall,Enum.Material.Concrete)
+  part(model,"GarageLintel",Vector3.new(34,8,2),at(0,19,-35),steel,Enum.Material.Metal)
+  for _,x in ipairs({-17,17}) do
+   part(model,"GarageFrame",Vector3.new(1,15,2.5),at(x,7,-35),color,Enum.Material.Metal)
+  end
+  part(model,"GarageThreshold",Vector3.new(34,.3,5),at(0,.15,-37),color,Enum.Material.Metal)
+  part(model,"FrontSignPanel",Vector3.new(31,5,1),at(0,20,-36.3),steel,Enum.Material.Metal)
+  local title=sign(model,"BASE "..i.." | LIVRE",at(0,20,-37),Vector3.new(30,4,1))
+  for _,x in ipairs({-22,0,22}) do
+   local light=part(model,"CeilingLight",Vector3.new(12,.3,3),at(x,21,0),Color3.fromRGB(195,224,255),Enum.Material.Neon)
+   light.CanCollide=false
+  end
   local slots={}
   for n=1,6 do
    local col=(n-1)%3;local row=math.floor((n-1)/3)
-   local pos=center+Vector3.new((col-1)*12,0,(row-.5)*15)
-   local pedestal=part(model,"Slot_"..n,Vector3.new(9,1,9),CFrame.new(pos+Vector3.new(0,.6,0)),Color3.fromRGB(66,72,99))
-   part(model,"SlotGlow_"..n,Vector3.new(9.3,.2,9.3),CFrame.new(pos+Vector3.new(0,.1,0)),color,Enum.Material.Neon)
+   local pos=at((col-1)*18,0,(row-.5)*25)
+   local pedestal=part(model,"Slot_"..n,Vector3.new(9,1,9),pos*CFrame.new(0,.6,0),Color3.fromRGB(66,72,99))
+   part(model,"SlotGlow_"..n,Vector3.new(9.3,.2,9.3),pos*CFrame.new(0,.1,0),color,Enum.Material.Neon)
    local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Posicionar carta";prompt.ObjectText="Slot "..n;prompt.HoldDuration=.2;prompt.MaxActivationDistance=12;prompt.Parent=pedestal
    prompt.Triggered:Connect(function(player) onSlot(player,i,n) end)
    slots[n]={pedestal=pedestal,prompt=prompt}
