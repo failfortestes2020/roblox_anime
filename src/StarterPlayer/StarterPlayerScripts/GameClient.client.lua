@@ -54,9 +54,11 @@ local raisedJoints={}
 local hotbarCards={}
 local holdAnimationConnection
 local equippedCardId
+local holdingRig
 local function clearHeld()
  if holdAnimationConnection then holdAnimationConnection:Disconnect();holdAnimationConnection=nil end
  if heldModel then heldModel:Destroy();heldModel=nil end
+ holdingRig=nil
  for joint,original in pairs(raisedJoints) do
   if joint.Parent then joint.C0=original;joint.Transform=CFrame.identity end
  end
@@ -74,29 +76,32 @@ local function showHeld(card)
  board.CanCollide=false;board.CanTouch=false;board.CanQuery=false;board.Massless=true
  board.Material=Enum.Material.SmoothPlastic;board.Color=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
  board.Parent=character;heldModel=board
- board.CFrame=head.CFrame*CFrame.new(0,2.45,-1.05)
+ board.CFrame=head.CFrame*CFrame.new(0,2.6,-1.05)
  local weld=Instance.new('WeldConstraint');weld.Part0=head;weld.Part1=board;weld.Parent=board
  local surface=Instance.new('SurfaceGui');surface.Face=Enum.NormalId.Front;surface.PixelsPerStud=90;surface.Parent=board
  local image=Instance.new('ImageLabel');image.Size=UDim2.fromScale(1,1);image.BackgroundColor3=Color3.fromRGB(30,30,38);image.Image=card.image or '';image.ScaleType=Enum.ScaleType.Crop;image.Parent=surface
  local label=Instance.new('TextLabel');label.Position=UDim2.fromScale(0,.84);label.Size=UDim2.fromScale(1,.16);label.BackgroundColor3=Color3.fromRGB(20,20,27);label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true;label.Text=card.name;label.Parent=surface
  local humanoid=character:FindFirstChildOfClass('Humanoid')
  local r15=humanoid and humanoid.RigType==Enum.HumanoidRigType.R15
- for _,jointName in ipairs(r15 and {'LeftShoulder','RightShoulder'} or {'Left Shoulder','Right Shoulder'}) do
-  local joint=character:FindFirstChild(jointName,true)
-  if joint and joint:IsA('Motor6D') then raisedJoints[joint]=joint.C0 end
+ local upper=character:FindFirstChild(r15 and 'UpperTorso' or 'Torso')
+ if upper then
+  for _,name in ipairs(r15 and {'LeftShoulder','RightShoulder'} or {'Left Shoulder','Right Shoulder'}) do
+   local joint=upper:FindFirstChild(name)
+   if joint and joint:IsA('Motor6D') then raisedJoints[joint]=joint.C0 end
+  end
  end
  local started=os.clock()
- holdAnimationConnection=RunService.PreSimulation:Connect(function()
+ holdAnimationConnection=RunService.RenderStepped:Connect(function()
   if not heldModel or not heldModel.Parent then return end
-  local bob=math.sin((os.clock()-started)*2.4)*math.rad(3)
-  for joint in pairs(raisedJoints) do
+  local bob=math.sin((os.clock()-started)*2.5)*math.rad(3)
+  for joint,original in pairs(raisedJoints) do
    if joint.Parent then
     local left=joint.Name:find('Left')~=nil
     local sign=left and -1 or 1
     if r15 then
-     joint.Transform=CFrame.Angles(math.rad(-145)+bob,0,sign*math.rad(8))
+     joint.C0=original*CFrame.Angles(math.rad(-135)+bob,0,sign*math.rad(8))
     else
-     joint.Transform=CFrame.Angles(0,0,sign*(math.rad(165)+bob))
+     joint.C0=original*CFrame.Angles(0,0,sign*(math.rad(155)+bob))
     end
    end
   end
@@ -275,6 +280,13 @@ rankBtn.MouseButton1Click:Connect(function()
  busy=false
 end)
 request('state')
+if state and not state.selectedCardId then
+ local first=hotbarCards[1]
+ if first then
+  local result=request('select:'..first.id)
+  if result and not result.error then showHeld(first) end
+ end
+end
 collection()
 task.spawn(function()
  while gui.Parent do
