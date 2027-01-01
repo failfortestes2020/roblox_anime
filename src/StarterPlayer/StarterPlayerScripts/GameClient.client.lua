@@ -44,6 +44,7 @@ local inventoryScroll=create('ScrollingFrame',inventory,{Position=UDim2.fromOffs
 create('UIListLayout',inventoryScroll,{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder})
 local updateInventory
 local heldModel
+local state=nil
 local raisedJoints={}
 local function clearHeld()
  if heldModel then heldModel:Destroy();heldModel=nil end
@@ -82,7 +83,6 @@ player.CharacterAdded:Connect(function()
  task.wait(1)
  if state and state.selectedCardId then showHeld(Catalog.Get(state.selectedCardId)) end
 end)
-local state=nil
 local busy=false
 local function request(action)
  local ok,response=pcall(function() return remote:InvokeServer(action) end)
