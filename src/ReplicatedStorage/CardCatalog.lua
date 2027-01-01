@@ -1,0 +1,27 @@
+local Catalog = {}
+Catalog.PackPrice = 100
+Catalog.Cards = {
+ {id='aiko',name='Aiko, Aprendiz da Aurora',rarity='Common',power=10},
+ {id='ren',name='Ren, Espadachim Errante',rarity='Common',power=12},
+ {id='mika',name='Mika, Guardiã da Floresta',rarity='Common',power=14},
+ {id='taro',name='Taro, Punho de Pedra',rarity='Common',power=16},
+ {id='yuna',name='Yuna, Voz do Oceano',rarity='Rare',power=35},
+ {id='kael',name='Kael, Caçador Lunar',rarity='Rare',power=40},
+ {id='sora',name='Sora, Arqueira Celeste',rarity='Rare',power=45},
+ {id='noir',name='Noir, Tecelão das Sombras',rarity='Epic',power=100},
+ {id='hikari',name='Hikari, Lâmina Solar',rarity='Epic',power=120},
+ {id='ryujin',name='Ryujin, Dragão Ancestral',rarity='Legendary',power=350},
+ {id='elyra',name='Elyra, Imperatriz Astral',rarity='Mythic',power=1000},
+ {id='zenith',name='Zenith, O Primeiro Eclipse',rarity='Secret',power=5000},
+}
+Catalog.Weights = {Common=600, Rare=250, Epic=100, Legendary=40, Mythic=9, Secret=1}
+Catalog.Colors = {Common=Color3.fromRGB(170,175,185),Rare=Color3.fromRGB(65,145,255),Epic=Color3.fromRGB(175,90,255),Legendary=Color3.fromRGB(255,195,45),Mythic=Color3.fromRGB(255,80,105),Secret=Color3.fromRGB(65,240,220)}
+local byId = {}
+for _,card in ipairs(Catalog.Cards) do byId[card.id]=card end
+function Catalog.Get(id) return byId[id] end
+function Catalog.Score(collection)
+ local score=0
+ for id,qty in pairs(collection) do local card=byId[id]; if card then score+=card.power*math.max(0,math.floor(qty)) end end
+ return score
+end
+return Catalog
