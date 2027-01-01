@@ -22,9 +22,10 @@ local function button(text,x,width)
  create('UICorner',b,{CornerRadius=UDim.new(0,10)})
  return b
 end
-local openBtn=button('ABRIR PACOTE (100)',.04,.42)
-local collectionBtn=button('COLEÇÃO',.48,.23)
-local rankBtn=button('RANKING',.73,.23)
+local openBtn=button('PACOTE (100)',.04,.25)
+local collectionBtn=button('COLEÇÃO',.30,.21)
+local previewBtn=button('CATÁLOGO',.52,.22)
+local rankBtn=button('RANKING',.75,.21)
 local notice=create('TextLabel',panel,{Position=UDim2.new(.04,0,.35,0),Size=UDim2.new(.92,0,.09,0),BackgroundTransparency=1,Text='Abra um pacote para começar!',TextColor3=Color3.fromRGB(222,225,242),Font=Enum.Font.GothamMedium,TextScaled=true,TextWrapped=true})
 local scroller=create('ScrollingFrame',panel,{Position=UDim2.new(.04,0,.46,0),Size=UDim2.new(.92,0,.5,0),BackgroundColor3=Color3.fromRGB(19,22,38),BorderSizePixel=0,ScrollBarThickness=6,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.fromOffset(0,0)})
 create('UICorner',scroller,{CornerRadius=UDim.new(0,10)})
@@ -47,7 +48,7 @@ local function entry(text,color)
  local label=create('TextLabel',scroller,{Size=UDim2.new(1,-10,0,48),BackgroundColor3=Color3.fromRGB(32,37,59),BorderSizePixel=0,Text='  '..text,TextColor3=color or Color3.new(1,1,1),TextSize=15,Font=Enum.Font.GothamMedium,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true})
  create('UICorner',label,{CornerRadius=UDim.new(0,8)})
 end
-local function cardTile(card,quantity)
+local function cardTile(card,quantity,locked)
  local tint=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
  local tile=create('Frame',scroller,{Size=UDim2.fromOffset(174,248),BackgroundColor3=Color3.fromRGB(31,33,49),BorderSizePixel=0})
  create('UICorner',tile,{CornerRadius=UDim.new(0,12)})
@@ -59,6 +60,9 @@ local function cardTile(card,quantity)
  end
  create('TextLabel',tile,{Position=UDim2.new(0,6,0,184),Size=UDim2.new(1,-12,0,25),BackgroundTransparency=1,Text=card.name,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextScaled=true,TextWrapped=true})
  create('TextLabel',tile,{Position=UDim2.new(0,6,0,211),Size=UDim2.new(1,-12,0,27),BackgroundTransparency=1,Text=string.format('%s  |  %d PTS  |  x%d',string.upper(card.rarity),card.power,quantity),TextColor3=tint,Font=Enum.Font.GothamMedium,TextScaled=true})
+ if locked then
+  create('TextLabel',image,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.fromScale(.5,1),Size=UDim2.new(1,0,0,27),BackgroundColor3=Color3.fromRGB(18,20,34),BackgroundTransparency=.15,Text='NÃO OBTIDA',TextColor3=Color3.fromRGB(220,222,233),TextSize=12,Font=Enum.Font.GothamBold})
+ end
  return tile
 end
 local function gridMode()
@@ -101,6 +105,26 @@ openBtn.MouseButton1Click:Connect(function()
  busy=false
 end)
 collectionBtn.MouseButton1Click:Connect(collection)
+previewBtn.MouseButton1Click:Connect(function()
+ clear()
+ gridMode()
+ local owned=state and state.collection or {}
+ local sorted={}
+ for _,card in ipairs(Catalog.Cards) do table.insert(sorted,card) end
+ local order={Secret=6,Mythic=5,Legendary=4,Epic=3,Rare=2,Common=1}
+ table.sort(sorted,function(a,b)
+  local ar,br=order[a.rarity] or 0,order[b.rarity] or 0
+  if ar~=br then return ar>br end
+  return a.name<b.name
+ end)
+ local count=0
+ for _,card in ipairs(sorted) do
+  local qty=owned[card.id] or 0
+  if qty>0 then count+=1 end
+  cardTile(card,qty,qty==0)
+ end
+ notice.Text=string.format('CATÁLOGO COMPLETO: %d / %d desbloqueadas',count,#sorted)
+end)
 rankBtn.MouseButton1Click:Connect(function()
  if busy then return end
  busy=true
