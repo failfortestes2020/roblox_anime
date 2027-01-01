@@ -3,7 +3,6 @@ local ReplicatedStorage=game:GetService('ReplicatedStorage')
 local DataStoreService=game:GetService('DataStoreService')
 local Catalog=require(ReplicatedStorage:WaitForChild('CardCatalog'))
 local Map=require(script.Parent:WaitForChild('MapBuilder'))
-Players.MaxPlayers=10
 local store, ranks
 local datastoreReady = false
 if game.GameId ~= 0 then
