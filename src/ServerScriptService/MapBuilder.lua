@@ -17,15 +17,16 @@ end
 function Map.Build(onSlot)
  local old=Workspace:FindFirstChild("ACL_World");if old then old:Destroy() end
  local world=Instance.new("Folder");world.Name="ACL_World";world.Parent=Workspace
- part(world,"Island",Vector3.new(440,2,440),CFrame.new(0,-2,0),Color3.fromRGB(28,33,45),Enum.Material.Slate)
+ part(world,"Island",Vector3.new(390,2,430),CFrame.new(0,-2,0),Color3.fromRGB(28,33,45),Enum.Material.Slate)
  local spawn=Instance.new("SpawnLocation");spawn.Name="CentralSpawn";spawn.Size=Vector3.new(10,1,10);spawn.CFrame=CFrame.new(0,1,24);spawn.Anchored=true;spawn.Neutral=true;spawn.Transparency=1;spawn.CanCollide=false;spawn.Parent=world
  local bases={}
  for i=1,10 do
-  local angle=(i-1)*math.pi/5
-  local center=Vector3.new(math.cos(angle)*150,0,math.sin(angle)*150)
+  local side=i<=5 and -1 or 1
+  local lane=(i-1)%5
+  local center=Vector3.new(side*120,0,(lane-2)*78)
   local model=Instance.new("Model");model.Name="Base_"..i;model:SetAttribute("OwnerUserId",0);model.Parent=world
   local color=COLORS[(i-1)%#COLORS+1]
-  local origin=CFrame.lookAt(center,Vector3.new(0,0,0))
+  local origin=CFrame.lookAt(center,center+Vector3.new(-side,0,0))
   local function at(x,y,z) return origin*CFrame.new(x,y,z) end
   local steel=Color3.fromRGB(52,60,76)
   local wall=Color3.fromRGB(82,91,108)
@@ -76,9 +77,52 @@ function Map.Build(onSlot)
    prompt.Triggered:Connect(function(player) onSlot(player,i,n) end)
    slots[n]={pedestal=pedestal,prompt=prompt}
   end
-  bases[i]={model=model,title=title,slots=slots,center=center}
+  bases[i]={model=model,title=title,slots=slots,center=center,spawn=at(0,5,-19).Position}
+ end
+ local track=Instance.new("Folder")
+ track.Name="CardRail"
+ track.Parent=world
+ part(track,"TrackBed",Vector3.new(22,.6,390),CFrame.new(0,-.25,0),Color3.fromRGB(37,43,58),Enum.Material.Metal)
+ for _,x in ipairs({-8,8}) do
+  part(track,"Rail",Vector3.new(1.1,.6,385),CFrame.new(x,.35,0),Color3.fromRGB(105,211,255),Enum.Material.Neon)
+ end
+ for z=-185,185,10 do
+  part(track,"RailTie",Vector3.new(19,.35,2),CFrame.new(0,.1,z),Color3.fromRGB(92,104,126),Enum.Material.Metal)
+ end
+ for _,z in ipairs({-194,194}) do
+  local portal=part(track,"Portal",Vector3.new(25,29,3),CFrame.new(0,14,z),Color3.fromRGB(97,53,179),Enum.Material.Neon)
+  portal.Transparency=.35
+  portal.CanCollide=false
+  local light=Instance.new("PointLight")
+  light.Brightness=2;light.Range=35;light.Parent=portal
  end
  return bases
+end
+function Map.RailCard(card)
+ local world=Workspace:FindFirstChild("ACL_World")
+ local rail=world and world:FindFirstChild("CardRail")
+ if not rail then return nil end
+ local model=Instance.new("Model")
+ model.Name="Rail_"..card.id
+ model.Parent=rail
+ local holder=part(model,"Card",Vector3.new(7,10,.5),CFrame.new(0,7,-182),Color3.fromRGB(25,29,48))
+ holder.CanCollide=false
+ local gui=Instance.new("SurfaceGui")
+ gui.Face=Enum.NormalId.Front;gui.PixelsPerStud=45;gui.Parent=holder
+ local label=Instance.new("TextLabel")
+ label.Size=UDim2.fromScale(1,1);label.BackgroundColor3=Color3.fromRGB(24,28,45)
+ label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true
+ label.Font=Enum.Font.GothamBold;label.Text=card.name;label.Parent=gui
+ if card.image and card.image~="" then
+  local image=Instance.new("ImageLabel")
+  image.Size=UDim2.fromScale(1,.8);image.BackgroundTransparency=1
+  image.Image=card.image;image.ScaleType=Enum.ScaleType.Fit;image.Parent=gui
+  label.Position=UDim2.fromScale(0,.8);label.Size=UDim2.fromScale(1,.2)
+ end
+ local prompt=Instance.new("ProximityPrompt")
+ prompt.ActionText="Coletar carta";prompt.ObjectText=card.name
+ prompt.MaxActivationDistance=12;prompt.HoldDuration=.4;prompt.Parent=holder
+ return model,holder,prompt
 end
 function Map.Display(base,slot,card)
  local pedestal=base.slots[slot].pedestal
