@@ -101,17 +101,54 @@ end
 local function decorateCard(board,card)
  local rarityColors={Common=Color3.fromRGB(175,180,190),Rare=Color3.fromRGB(70,145,255),Epic=Color3.fromRGB(180,95,255),Legendary=Color3.fromRGB(255,196,48),Mythic=Color3.fromRGB(255,80,110),Secret=Color3.fromRGB(65,240,220)}
  local accent=rarityColors[card.rarity] or Color3.new(1,1,1)
+ board.Color=Color3.fromRGB(12,15,24)
+ board.Material=Enum.Material.SmoothPlastic
  for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
   local gui=Instance.new("SurfaceGui")
-  gui.Name="CardArtwork";gui.Face=face;gui.PixelsPerStud=65;gui.LightInfluence=0;gui.Parent=board
+  gui.Name="CardArtwork";gui.Face=face;gui.PixelsPerStud=90
+  gui.LightInfluence=0;gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud
+  gui.ClipsDescendants=true;gui.Parent=board
+  local backing=Instance.new("Frame")
+  backing.Name="FullBleedCanvas";backing.Size=UDim2.fromScale(1,1)
+  backing.BackgroundColor3=Color3.fromRGB(14,17,26);backing.BorderSizePixel=0;backing.ClipsDescendants=true
+  backing.Parent=gui
   local art=Instance.new("ImageLabel")
-  art.Name="CharacterArt";art.Size=UDim2.fromScale(1,1);art.BackgroundColor3=Color3.fromRGB(30,34,49)
-  art.BorderSizePixel=0;art.Image=card.image or "";art.ScaleType=Enum.ScaleType.Crop;art.Parent=gui
+  art.Name="CharacterArt";art.Position=UDim2.fromScale(0,0)
+  art.Size=UDim2.fromScale(1,1);art.BackgroundTransparency=1
+  art.BorderSizePixel=0;art.Image=card.image or ""
+  art.ScaleType=Enum.ScaleType.Crop;art.ResampleMode=Enum.ResamplerMode.Default
+  art.Parent=backing
   if not card.image or card.image=="" then
    local placeholder=Instance.new("TextLabel")
    placeholder.Size=UDim2.fromScale(1,1);placeholder.BackgroundTransparency=1
    placeholder.Text=string.upper(string.sub(card.name,1,1));placeholder.Font=Enum.Font.GothamBlack
-   placeholder.TextScaled=true;placeholder.TextColor3=accent;placeholder.Parent=art
+   placeholder.TextScaled=true;placeholder.TextColor3=accent;placeholder.Parent=backing
+  end
+  local shade=Instance.new("Frame")
+  shade.Name="BottomShade";shade.AnchorPoint=Vector2.new(0,1)
+  shade.Position=UDim2.fromScale(0,1);shade.Size=UDim2.fromScale(1,.11)
+  shade.BackgroundColor3=Color3.fromRGB(7,10,17);shade.BackgroundTransparency=.55
+  shade.BorderSizePixel=0;shade.Parent=backing
+  local outline=Instance.new("UIStroke")
+  outline.Name="RarityFrame";outline.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+  outline.Color=accent;outline.Thickness=7;outline.Transparency=.04;outline.Parent=backing
+  local inner=Instance.new("Frame")
+  inner.Name="InnerFrame";inner.Position=UDim2.fromScale(.017,.017)
+  inner.Size=UDim2.fromScale(.966,.966);inner.BackgroundTransparency=1
+  inner.Parent=backing
+  local innerStroke=Instance.new("UIStroke")
+  innerStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+  innerStroke.Color=Color3.fromRGB(240,244,255);innerStroke.Thickness=2
+  innerStroke.Transparency=.5;innerStroke.Parent=inner
+  for _,corner in ipairs({
+   {UDim2.fromScale(.035,.025),UDim2.fromScale(.20,.012)},
+   {UDim2.fromScale(.765,.025),UDim2.fromScale(.20,.012)},
+   {UDim2.fromScale(.035,.963),UDim2.fromScale(.20,.012)},
+   {UDim2.fromScale(.765,.963),UDim2.fromScale(.20,.012)}
+  }) do
+   local ornament=Instance.new("Frame")
+   ornament.Name="RarityAccent";ornament.Position=corner[1];ornament.Size=corner[2]
+   ornament.BackgroundColor3=accent;ornament.BorderSizePixel=0;ornament.Parent=backing
   end
  end
  local info=Instance.new("BillboardGui")
