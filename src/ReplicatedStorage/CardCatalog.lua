@@ -25,6 +25,8 @@ Catalog.Cards = {
  {id='elyra',name='Elyra, Imperatriz Astral',rarity='Mythic',income=250},
  {id='zenith',name='Zenith, O Primeiro Eclipse',rarity='Secret',income=1200},
 }
+Catalog.Prices = {Common=25,Rare=150,Epic=800,Legendary=5000,Mythic=30000,Secret=200000}
+for _,card in ipairs(Catalog.Cards) do card.price=Catalog.Prices[card.rarity] or 25 end
 Catalog.Weights = {Common=600, Rare=250, Epic=100, Legendary=40, Mythic=9, Secret=1}
 Catalog.Colors = {Common=Color3.fromRGB(170,175,185),Rare=Color3.fromRGB(65,145,255),Epic=Color3.fromRGB(175,90,255),Legendary=Color3.fromRGB(255,195,45),Mythic=Color3.fromRGB(255,80,105),Secret=Color3.fromRGB(65,240,220)}
 local AssetIds = require(script.Parent:WaitForChild('AssetIds'))
