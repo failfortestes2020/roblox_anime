@@ -10,6 +10,7 @@ Catalog.Cards = {
  {id='g_fu',name='Fu',rarity='Epic',power=120,series='Gachiakuta',image=''},
  {id='g_regto',name='Regto',rarity='Legendary',power=350,series='Gachiakuta',image=''},
  {id='g_forest',name='A Floresta do Lixo',rarity='Mythic',power=1000,series='Gachiakuta',image=''},
+ {id='kairos',name='Kairos, O Coletor do Abismo',rarity='Legendary',power=350,series='Anime Card Legends',image=''},
  {id='aiko',name='Aiko, Aprendiz da Aurora',rarity='Common',power=10},
  {id='ren',name='Ren, Espadachim Errante',rarity='Common',power=12},
  {id='mika',name='Mika, Guardiã da Floresta',rarity='Common',power=14},
