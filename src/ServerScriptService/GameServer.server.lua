@@ -2,6 +2,8 @@ local Players=game:GetService('Players')
 local ReplicatedStorage=game:GetService('ReplicatedStorage')
 local DataStoreService=game:GetService('DataStoreService')
 local Catalog=require(ReplicatedStorage:WaitForChild('CardCatalog'))
+local Map=require(script.Parent:WaitForChild('MapBuilder'))
+Players.MaxPlayers=10
 local store, ranks
 local datastoreReady = false
 if game.GameId ~= 0 then
@@ -17,8 +19,44 @@ remote.Name='CardGameRequest'
 remote.Parent=ReplicatedStorage
 local sessions={}
 local lastRequest={}
+local bases
+local assigned={}
+local function income(data)
+ local total=0
+ for _,id in pairs(data.slots) do local card=Catalog.Get(id);if card then total+=card.income end end
+ return total
+end
+local function refreshBase(player)
+ local index=assigned[player];local data=sessions[player]
+ if not index or not data then return end
+ for slot=1,6 do Map.Display(bases[index],slot,Catalog.Get(data.slots[slot])) end
+end
+local function assignBase(player)
+ if assigned[player] then return end
+ for i=1,10 do
+  if bases[i].model:GetAttribute('OwnerUserId')==0 then
+   assigned[player]=i;bases[i].model:SetAttribute('OwnerUserId',player.UserId)
+   bases[i].title.Text=player.DisplayName..' | 6 SLOTS'
+   refreshBase(player)
+   return
+  end
+ end
+end
+bases=Map.Build(function(player,index,slot)
+ if assigned[player]~=index then return end
+ local data=sessions[player];if not data then return end
+ if data.slots[slot] then return end
+ local used={}
+ for _,id in pairs(data.slots) do used[id]=(used[id] or 0)+1 end
+ local best
+ for id,qty in pairs(data.collection) do
+  local card=Catalog.Get(id)
+  if card and qty>(used[id] or 0) and (not best or card.income>best.income) then best=card end
+ end
+ if best then data.slots[slot]=best.id;refreshBase(player) end
+end)
 local function snapshot(data)
- return {coins=data.coins,collection=table.clone(data.collection),score=Catalog.Score(data.collection),packPrice=Catalog.PackPrice}
+ return {coins=data.coins,collection=table.clone(data.collection),score=income(data),income=income(data),slots=table.clone(data.slots),base=assigned[data.player],packPrice=Catalog.PackPrice}
 end
 local function draw()
  local roll=rng:NextInteger(1,1000)
@@ -35,34 +73,57 @@ end
 local function save(player)
  local data=sessions[player]
  if not data then return end
- local payload={coins=data.coins,collection=table.clone(data.collection)}
+ local payload={coins=data.coins,collection=table.clone(data.collection),slots=table.clone(data.slots)}
  if not datastoreReady then return end
  local ok,err=pcall(function() store:SetAsync('p_'..player.UserId,payload) end)
  if not ok then warn('ACL save failed:',player.UserId,err) end
- local rankOk,rankErr=pcall(function() ranks:SetAsync(tostring(player.UserId),Catalog.Score(data.collection)) end)
+ local rankOk,rankErr=pcall(function() ranks:SetAsync(tostring(player.UserId),income(data)) end)
  if not rankOk then warn('ACL rank failed:',rankErr) end
 end
 Players.PlayerAdded:Connect(function(player)
- local data={coins=500,collection={}}
+ local data={coins=500,collection={},slots={},player=player}
  local ok,result=false,nil
  if datastoreReady then ok,result=pcall(function() return store:GetAsync('p_'..player.UserId) end) end
  if ok and type(result)=='table' then
   if type(result.coins)=='number' then data.coins=math.max(0,math.floor(result.coins)) end
+  if type(result.slots)=='table' then
+   for i=1,6 do if type(result.slots[i])=='string' and Catalog.Get(result.slots[i]) then data.slots[i]=result.slots[i] end end
+  end
   if type(result.collection)=='table' then
    for id,qty in pairs(result.collection) do
     if Catalog.Get(id) and type(qty)=='number' then data.collection[id]=math.clamp(math.floor(qty),0,1000000) end
    end
   end
  elseif datastoreReady and not ok then warn('ACL load failed:',player.UserId,result) end
+ local used={}
+ for i=1,6 do
+  local id=data.slots[i]
+  if id then used[id]=(used[id] or 0)+1;if used[id]>(data.collection[id] or 0) then data.slots[i]=nil end end
+ end
  sessions[player]=data
+ assignBase(player)
+ player.CharacterAdded:Connect(function(character)
+  local root=character:WaitForChild('HumanoidRootPart',10)
+  local index=assigned[player]
+  if root and index then root.CFrame=CFrame.new(bases[index].center+Vector3.new(0,5,0)) end
+ end)
  task.spawn(function()
   while player.Parent and sessions[player]==data do
    task.wait(30)
-   if player.Parent and sessions[player]==data then data.coins+=50 end
+   if player.Parent and sessions[player]==data then data.coins+=income(data)*30 end
   end
  end)
 end)
-Players.PlayerRemoving:Connect(function(player) save(player);sessions[player]=nil;lastRequest[player]=nil end)
+Players.PlayerRemoving:Connect(function(player)
+ save(player)
+ local index=assigned[player]
+ if index then
+  bases[index].model:SetAttribute('OwnerUserId',0)
+  bases[index].title.Text='BASE '..index..' | LIVRE'
+  for slot=1,6 do Map.Display(bases[index],slot,nil) end
+ end
+ assigned[player]=nil;sessions[player]=nil;lastRequest[player]=nil
+end)
 game:BindToClose(function()
  local pending=0
  for player in pairs(sessions) do
@@ -86,6 +147,39 @@ remote.OnServerInvoke=function(player,action)
   local card=draw()
   data.collection[card.id]=(data.collection[card.id] or 0)+1
   return {cardId=card.id,state=snapshot(data)}
+ end
+ if action=='remove' then
+  return {error='Use a acao remove:numero do slot',state=snapshot(data)}
+ end
+ local slotNumber=action:match('^remove:(%d+)
+  local entries={}
+  local ok,pages=false,nil
+  if datastoreReady then ok,pages=pcall(function() return ranks:GetSortedAsync(false,10) end) end
+  if ok then
+   for _,entry in ipairs(pages:GetCurrentPage()) do
+    local userId=tonumber(entry.key)
+    local name='Jogador '..entry.key
+    if userId then
+     local nameOk,username=pcall(function() return Players:GetNameFromUserIdAsync(userId) end)
+     if nameOk then name=username end
+    end
+    table.insert(entries,{name=name,score=entry.value})
+   end
+  end
+  return {ranking=entries,rankingAvailable=ok}
+ end
+ return {error='Ação desconhecida'}
+end
+task.spawn(function()
+ while true do
+  task.wait(90)
+  for player in pairs(sessions) do task.spawn(save,player) end
+ end
+end)
+)
+ if slotNumber then
+  local slot=tonumber(slotNumber)
+  if slot>=1 and slot<=6 then data.slots[slot]=nil;refreshBase(player);return {state=snapshot(data)} end
  end
  if action=='ranking' then
   local entries={}
