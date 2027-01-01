@@ -52,10 +52,14 @@ bases=Map.Build(function(player,index,slot)
   local card=Catalog.Get(id)
   if card and qty>(used[id] or 0) and (not best or card.income>best.income) then best=card end
  end
+ if data.selectedCardId then
+  local selected=Catalog.Get(data.selectedCardId)
+  if selected and (data.collection[selected.id] or 0)>(used[selected.id] or 0) then best=selected else return end
+ end
  if best then data.slots[slot]=best.id;refreshBase(player) end
 end)
 local function snapshot(data)
- return {coins=data.coins,collection=table.clone(data.collection),score=income(data),income=income(data),slots=table.clone(data.slots),base=assigned[data.player],packPrice=Catalog.PackPrice}
+ return {coins=data.coins,collection=table.clone(data.collection),score=income(data),income=income(data),slots=table.clone(data.slots),base=assigned[data.player],packPrice=Catalog.PackPrice,selectedCardId=data.selectedCardId}
 end
 local function draw()
  local roll=rng:NextInteger(1,1000)
@@ -158,6 +162,12 @@ remote.OnServerInvoke=function(player,action)
    refreshBase(player)
    return {state=snapshot(data)}
   end
+ end
+ local selectId=action:match('^select:(.+)')
+ if selectId then
+  if not Catalog.Get(selectId) or (data.collection[selectId] or 0)<1 then return {error='Carta indisponivel',state=snapshot(data)} end
+  data.selectedCardId=selectId
+  return {state=snapshot(data)}
  end
  if action=='ranking' then
   local entries={}
