@@ -26,6 +26,11 @@ Catalog.Cards = {
 }
 Catalog.Weights = {Common=600, Rare=250, Epic=100, Legendary=40, Mythic=9, Secret=1}
 Catalog.Colors = {Common=Color3.fromRGB(170,175,185),Rare=Color3.fromRGB(65,145,255),Epic=Color3.fromRGB(175,90,255),Legendary=Color3.fromRGB(255,195,45),Mythic=Color3.fromRGB(255,80,105),Secret=Color3.fromRGB(65,240,220)}
+local AssetIds = require(script.Parent:WaitForChild('AssetIds'))
+for _,card in ipairs(Catalog.Cards) do
+ local id = AssetIds[card.id]
+ if id then card.image = 'rbxassetid://' .. tostring(id) end
+end
 local byId = {}
 for _,card in ipairs(Catalog.Cards) do byId[card.id]=card end
 function Catalog.Get(id) return byId[id] end
