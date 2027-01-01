@@ -100,7 +100,7 @@ function Map.Build(onSlot)
   portal.CanCollide=false
   local frame=part(portalModel,"PortalFrame",Vector3.new(25,29,1.5),CFrame.new(0,14,z),Color3.fromRGB(38,28,65),Enum.Material.Slate)
   frame.CanCollide=false
-  frame.Transparency=.72
+  frame.Transparency=1
   for _,x in ipairs({-11.5,11.5}) do
    local column=part(portalModel,"ObsidianPillar",Vector3.new(3,28,4),CFrame.new(x,14,z),Color3.fromRGB(25,23,39),Enum.Material.Slate)
    column.CanCollide=false
@@ -123,6 +123,58 @@ function Map.Build(onSlot)
     end
    end)
   end
+  local portalGui=Instance.new("SurfaceGui")
+  portalGui.Name="AnimatedRift";portalGui.Face=Enum.NormalId.Front
+  portalGui.PixelsPerStud=35;portalGui.LightInfluence=0
+  portalGui.AlwaysOnTop=false;portalGui.Parent=portal
+  local canvas=Instance.new("Frame")
+  canvas.Size=UDim2.fromScale(1,1);canvas.BackgroundColor3=Color3.fromRGB(8,4,24)
+  canvas.BorderSizePixel=0;canvas.ClipsDescendants=true;canvas.Parent=portalGui
+  local core=Instance.new("Frame")
+  core.AnchorPoint=Vector2.new(.5,.5);core.Position=UDim2.fromScale(.5,.5)
+  core.Size=UDim2.fromScale(1.7,1.7);core.BackgroundColor3=Color3.new(1,1,1)
+  core.BorderSizePixel=0;core.Parent=canvas
+  local coreGradient=Instance.new("UIGradient")
+  coreGradient.Color=ColorSequence.new({
+   ColorSequenceKeypoint.new(0,Color3.fromRGB(5,2,20)),
+   ColorSequenceKeypoint.new(.25,Color3.fromRGB(49,17,112)),
+   ColorSequenceKeypoint.new(.48,Color3.fromRGB(135,52,225)),
+   ColorSequenceKeypoint.new(.62,Color3.fromRGB(29,9,83)),
+   ColorSequenceKeypoint.new(1,Color3.fromRGB(6,2,24))
+  })
+  coreGradient.Rotation=30;coreGradient.Parent=core
+  local swirl=Instance.new("ImageLabel")
+  swirl.Name="SwirlingEnergy";swirl.AnchorPoint=Vector2.new(.5,.5)
+  swirl.Position=UDim2.fromScale(.5,.5);swirl.Size=UDim2.fromScale(1.15,1.15)
+  swirl.BackgroundTransparency=1
+  swirl.Image="rbxasset://textures/particles/sparkles_main.dds"
+  swirl.ImageColor3=Color3.fromRGB(166,79,255)
+  swirl.ImageTransparency=.48;swirl.ScaleType=Enum.ScaleType.Stretch;swirl.Parent=canvas
+  local overlay=Instance.new("Frame")
+  overlay.Size=UDim2.fromScale(1,1);overlay.BackgroundTransparency=1;overlay.Parent=canvas
+  local overlayGradient=Instance.new("UIGradient")
+  overlayGradient.Color=ColorSequence.new(Color3.fromRGB(37,9,96),Color3.fromRGB(8,2,25))
+  overlayGradient.Transparency=NumberSequence.new({
+   NumberSequenceKeypoint.new(0,.15),NumberSequenceKeypoint.new(.5,.85),NumberSequenceKeypoint.new(1,.15)
+  })
+  overlayGradient.Parent=overlay
+  task.spawn(function()
+   while portalGui.Parent do
+    local turn=TweenService:Create(coreGradient,TweenInfo.new(8,Enum.EasingStyle.Linear),{Rotation=390})
+    local spin=TweenService:Create(swirl,TweenInfo.new(12,Enum.EasingStyle.Linear),{Rotation=360})
+    local sweep=TweenService:Create(overlayGradient,TweenInfo.new(3,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Offset=Vector2.new(0,.75)})
+    turn:Play();spin:Play();sweep:Play();turn.Completed:Wait()
+    coreGradient.Rotation=30;swirl.Rotation=0;overlayGradient.Offset=Vector2.new(0,-.75)
+   end
+  end)
+  local edge=Instance.new("ParticleEmitter")
+  edge.Name="VoidMist";edge.Texture="rbxasset://textures/particles/smoke_main.dds"
+  edge.Color=ColorSequence.new(Color3.fromRGB(45,15,106),Color3.fromRGB(150,65,240))
+  edge.Transparency=NumberSequence.new(.5,1)
+  edge.Size=NumberSequence.new(3,6)
+  edge.Lifetime=NumberRange.new(1,2.2);edge.Rate=30
+  edge.Speed=NumberRange.new(.4,2);edge.SpreadAngle=Vector2.new(45,45)
+  edge.LightEmission=.2;edge.Parent=portal
   local attachment=Instance.new("Attachment")
   attachment.Parent=portal
   local particles=Instance.new("ParticleEmitter")
