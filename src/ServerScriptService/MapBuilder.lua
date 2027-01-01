@@ -94,117 +94,85 @@ function Map.Build(onSlot)
   local portalModel=Instance.new("Model")
   portalModel.Name=z<0 and "EntrancePortal" or "ExitPortal"
   portalModel.Parent=track
-  local violet=Color3.fromRGB(95,49,178)
-  local dark=Color3.fromRGB(15,11,32)
-  local portal=part(portalModel,"RiftSurface",Vector3.new(20,24,.5),CFrame.new(0,13,z),dark,Enum.Material.SmoothPlastic)
+  local violet=Color3.fromRGB(140,65,255)
+  local portal=part(portalModel,"VoidCore",Vector3.new(20,24,.4),CFrame.new(0,13,z),Color3.fromRGB(38,8,92),Enum.Material.Neon)
   portal.CanCollide=false
-  local frame=part(portalModel,"PortalFrame",Vector3.new(25,29,1.5),CFrame.new(0,14,z),Color3.fromRGB(38,28,65),Enum.Material.Slate)
-  frame.CanCollide=false
-  frame.Transparency=1
-  for _,x in ipairs({-11.5,11.5}) do
-   local column=part(portalModel,"ObsidianPillar",Vector3.new(3,28,4),CFrame.new(x,14,z),Color3.fromRGB(25,23,39),Enum.Material.Slate)
-   column.CanCollide=false
-   local rune=part(portalModel,"RuneLine",Vector3.new(.35,24,.25),CFrame.new(x,14,z-2.12),violet,Enum.Material.Neon)
-   rune.Transparency=.45;rune.CanCollide=false
-  end
-  local lintel=part(portalModel,"ObsidianArch",Vector3.new(26,3,4),CFrame.new(0,28,z),Color3.fromRGB(25,23,39),Enum.Material.Slate)
-  lintel.CanCollide=false
-  for i=1,3 do
-   local veil=part(portalModel,"RiftVeil",Vector3.new(18-i*2,22-i*2,.12),CFrame.new(0,13,z+(i-2)*.23),Color3.fromRGB(40+i*12,23+i*5,80+i*18),Enum.Material.Neon)
-   veil.Transparency=.79+i*.035;veil.CanCollide=false
-   local startCF=veil.CFrame
+  local surface=Instance.new("SurfaceGui")
+  surface.Name="AnimatedVoid";surface.Face=Enum.NormalId.Front
+  surface.LightInfluence=0;surface.PixelsPerStud=40;surface.Parent=portal
+  local canvas=Instance.new("Frame")
+  canvas.Size=UDim2.fromScale(1,1);canvas.BorderSizePixel=0
+  canvas.BackgroundColor3=Color3.fromRGB(12,2,35);canvas.ClipsDescendants=true;canvas.Parent=surface
+  local gradient=Instance.new("UIGradient")
+  gradient.Color=ColorSequence.new({
+   ColorSequenceKeypoint.new(0,Color3.fromRGB(15,3,44)),
+   ColorSequenceKeypoint.new(.3,Color3.fromRGB(95,22,188)),
+   ColorSequenceKeypoint.new(.5,Color3.fromRGB(185,91,255)),
+   ColorSequenceKeypoint.new(.7,Color3.fromRGB(79,18,168)),
+   ColorSequenceKeypoint.new(1,Color3.fromRGB(13,2,39))
+  })
+  gradient.Rotation=30;gradient.Parent=canvas
+  local function ring(index)
+   local disk=Instance.new("Frame")
+   disk.Name="VoidRing"..index
+   disk.AnchorPoint=Vector2.new(.5,.5);disk.Position=UDim2.fromScale(.5,.5)
+   disk.Size=UDim2.fromScale(.92-index*.14,.92-index*.14)
+   disk.BackgroundTransparency=1;disk.Parent=canvas
+   local round=Instance.new("UICorner");round.CornerRadius=UDim.new(1,0);round.Parent=disk
+   local stroke=Instance.new("UIStroke")
+   stroke.Color=index%2==0 and Color3.fromRGB(205,117,255) or Color3.fromRGB(100,44,224)
+   stroke.Thickness=12-index*2;stroke.Transparency=.12;stroke.Parent=disk
+   local spin=Instance.new("UIGradient")
+   spin.Transparency=NumberSequence.new({
+    NumberSequenceKeypoint.new(0,.9),NumberSequenceKeypoint.new(.2,0),
+    NumberSequenceKeypoint.new(.5,.8),NumberSequenceKeypoint.new(.8,.05),
+    NumberSequenceKeypoint.new(1,.9)
+   })
+   spin.Parent=stroke
    task.spawn(function()
-    while veil.Parent do
-     local move=TweenService:Create(veil,TweenInfo.new(2+i*.7,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{CFrame=startCF*CFrame.Angles(0,0,math.rad(6+i*3)),Transparency=.92})
-     move:Play();move.Completed:Wait()
-     if not veil.Parent then break end
-     local back=TweenService:Create(veil,TweenInfo.new(2+i*.7,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{CFrame=startCF*CFrame.Angles(0,0,math.rad(-6-i*3)),Transparency=.76+i*.035})
-     back:Play();back.Completed:Wait()
+    while disk.Parent do
+     local tween=TweenService:Create(spin,TweenInfo.new(3+index,Enum.EasingStyle.Linear),{Rotation=spin.Rotation+(index%2==0 and -360 or 360)})
+     tween:Play();tween.Completed:Wait()
     end
    end)
   end
-  local portalGui=Instance.new("SurfaceGui")
-  portalGui.Name="AnimatedRift";portalGui.Face=Enum.NormalId.Front
-  portalGui.PixelsPerStud=35;portalGui.LightInfluence=0
-  portalGui.AlwaysOnTop=false;portalGui.Parent=portal
-  local canvas=Instance.new("Frame")
-  canvas.Size=UDim2.fromScale(1,1);canvas.BackgroundColor3=Color3.fromRGB(8,4,24)
-  canvas.BorderSizePixel=0;canvas.ClipsDescendants=true;canvas.Parent=portalGui
-  local core=Instance.new("Frame")
-  core.AnchorPoint=Vector2.new(.5,.5);core.Position=UDim2.fromScale(.5,.5)
-  core.Size=UDim2.fromScale(1.7,1.7);core.BackgroundColor3=Color3.new(1,1,1)
-  core.BorderSizePixel=0;core.Parent=canvas
-  local coreGradient=Instance.new("UIGradient")
-  coreGradient.Color=ColorSequence.new({
-   ColorSequenceKeypoint.new(0,Color3.fromRGB(5,2,20)),
-   ColorSequenceKeypoint.new(.25,Color3.fromRGB(49,17,112)),
-   ColorSequenceKeypoint.new(.48,Color3.fromRGB(135,52,225)),
-   ColorSequenceKeypoint.new(.62,Color3.fromRGB(29,9,83)),
-   ColorSequenceKeypoint.new(1,Color3.fromRGB(6,2,24))
-  })
-  coreGradient.Rotation=30;coreGradient.Parent=core
-  local swirl=Instance.new("ImageLabel")
-  swirl.Name="SwirlingEnergy";swirl.AnchorPoint=Vector2.new(.5,.5)
-  swirl.Position=UDim2.fromScale(.5,.5);swirl.Size=UDim2.fromScale(1.15,1.15)
-  swirl.BackgroundTransparency=1
-  swirl.Image="rbxasset://textures/particles/sparkles_main.dds"
-  swirl.ImageColor3=Color3.fromRGB(166,79,255)
-  swirl.ImageTransparency=.48;swirl.ScaleType=Enum.ScaleType.Stretch;swirl.Parent=canvas
-  local overlay=Instance.new("Frame")
-  overlay.Size=UDim2.fromScale(1,1);overlay.BackgroundTransparency=1;overlay.Parent=canvas
-  local overlayGradient=Instance.new("UIGradient")
-  overlayGradient.Color=ColorSequence.new(Color3.fromRGB(37,9,96),Color3.fromRGB(8,2,25))
-  overlayGradient.Transparency=NumberSequence.new({
-   NumberSequenceKeypoint.new(0,.15),NumberSequenceKeypoint.new(.5,.85),NumberSequenceKeypoint.new(1,.15)
-  })
-  overlayGradient.Parent=overlay
+  for i=1,3 do ring(i) end
   task.spawn(function()
-   while portalGui.Parent do
-    local turn=TweenService:Create(coreGradient,TweenInfo.new(8,Enum.EasingStyle.Linear),{Rotation=390})
-    local spin=TweenService:Create(swirl,TweenInfo.new(12,Enum.EasingStyle.Linear),{Rotation=360})
-    local sweep=TweenService:Create(overlayGradient,TweenInfo.new(3,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Offset=Vector2.new(0,.75)})
-    turn:Play();spin:Play();sweep:Play();turn.Completed:Wait()
-    coreGradient.Rotation=30;swirl.Rotation=0;overlayGradient.Offset=Vector2.new(0,-.75)
+   while canvas.Parent do
+    local t=TweenService:Create(gradient,TweenInfo.new(5,Enum.EasingStyle.Linear),{Rotation=gradient.Rotation+360})
+    t:Play();t.Completed:Wait()
    end
   end)
-  local edge=Instance.new("ParticleEmitter")
-  edge.Name="VoidMist";edge.Texture="rbxasset://textures/particles/smoke_main.dds"
-  edge.Color=ColorSequence.new(Color3.fromRGB(45,15,106),Color3.fromRGB(150,65,240))
-  edge.Transparency=NumberSequence.new(.5,1)
-  edge.Size=NumberSequence.new(3,6)
-  edge.Lifetime=NumberRange.new(1,2.2);edge.Rate=30
-  edge.Speed=NumberRange.new(.4,2);edge.SpreadAngle=Vector2.new(45,45)
-  edge.LightEmission=.2;edge.Parent=portal
-  local attachment=Instance.new("Attachment")
-  attachment.Parent=portal
+  for _,x in ipairs({-11.5,11.5}) do
+   local column=part(portalModel,"ObsidianPillar",Vector3.new(3,28,3),CFrame.new(x,14,z),Color3.fromRGB(24,19,40),Enum.Material.Slate)
+   column.CanCollide=false
+   local rune=part(portalModel,"ArcaneRune",Vector3.new(.45,25,.4),CFrame.new(x,14,z-1.7),violet,Enum.Material.Neon)
+   rune.CanCollide=false;rune.Transparency=.18
+  end
+  local arch=part(portalModel,"ObsidianArch",Vector3.new(26,3,3),CFrame.new(0,28,z),Color3.fromRGB(24,19,40),Enum.Material.Slate)
+  arch.CanCollide=false
+  local edge=part(portalModel,"ArcaneCrown",Vector3.new(20,.5,.45),CFrame.new(0,26.2,z-1.6),violet,Enum.Material.Neon)
+  edge.CanCollide=false
+  local attach=Instance.new("Attachment");attach.Parent=portal
   local particles=Instance.new("ParticleEmitter")
-  particles.Name="ShadowRiftParticles";particles.Parent=attachment
-  particles.Texture="rbxasset://textures/particles/sparkles_main.dds"
-  particles.Color=ColorSequence.new(Color3.fromRGB(81,40,160),Color3.fromRGB(171,91,255))
-  particles.LightEmission=.25;particles.Rate=22
-  particles.Lifetime=NumberRange.new(1.2,2.8)
-  particles.Speed=NumberRange.new(1,3)
-  particles.SpreadAngle=Vector2.new(180,180)
-  particles.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(.5,.8),NumberSequenceKeypoint.new(1,0)})
-  particles.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(1,1)})
-  particles.RotSpeed=NumberRange.new(-55,55)
+  particles.Name="VoidSparks";particles.Texture="rbxasset://textures/particles/sparkles_main.dds"
+  particles.Color=ColorSequence.new(Color3.fromRGB(130,60,245),Color3.fromRGB(220,135,255))
+  particles.LightEmission=.65;particles.Rate=65;particles.Lifetime=NumberRange.new(.7,2)
+  particles.Speed=NumberRange.new(1,5);particles.SpreadAngle=Vector2.new(180,180)
+  particles.Size=NumberSequence.new(.65,0)
+  particles.Transparency=NumberSequence.new(.15,1)
+  particles.Parent=attach
   local glow=Instance.new("PointLight")
-  glow.Name="RiftGlow";glow.Color=Color3.fromRGB(117,65,210)
-  glow.Brightness=.8;glow.Range=22;glow.Shadows=false;glow.Parent=portal
+  glow.Color=violet;glow.Brightness=2;glow.Range=28;glow.Parent=portal
   task.spawn(function()
    while glow.Parent do
-    local rise=TweenService:Create(glow,TweenInfo.new(2.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Brightness=1.6,Range=28})
-    rise:Play();rise.Completed:Wait()
+    local t=TweenService:Create(glow,TweenInfo.new(1.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Brightness=3.5,Range=34})
+    t:Play();t.Completed:Wait()
     if not glow.Parent then break end
-    local fall=TweenService:Create(glow,TweenInfo.new(2.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Brightness=.65,Range=20})
-    fall:Play();fall.Completed:Wait()
+    t=TweenService:Create(glow,TweenInfo.new(1.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Brightness=1.5,Range=25})
+    t:Play();t.Completed:Wait()
    end
   end)
-  local pulse=Instance.new("Highlight")
-  pulse.Name="RiftOutline";pulse.Adornee=portalModel
-  pulse.FillTransparency=1;pulse.OutlineColor=Color3.fromRGB(105,59,189)
-  pulse.OutlineTransparency=.65;pulse.DepthMode=Enum.HighlightDepthMode.Occluded
-  pulse.Parent=portalModel
  end
  return bases
 end
