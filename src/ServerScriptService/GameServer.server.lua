@@ -1,6 +1,7 @@
 local Players=game:GetService('Players')
 local ReplicatedStorage=game:GetService('ReplicatedStorage')
 local DataStoreService=game:GetService('DataStoreService')
+local TweenService=game:GetService('TweenService')
 local Catalog=require(ReplicatedStorage:WaitForChild('CardCatalog'))
 local Map=require(script.Parent:WaitForChild('MapBuilder'))
 local store, ranks
@@ -73,6 +74,40 @@ local function draw()
  for _,card in ipairs(Catalog.Cards) do if card.rarity==rarity then table.insert(choices,card) end end
  return choices[rng:NextInteger(1,#choices)]
 end
+local activeRail=0
+local MAX_RAIL=8
+local function spawnRailCard()
+ if activeRail>=MAX_RAIL then return end
+ local card=draw()
+ local model,holder,prompt=Map.RailCard(card)
+ if not model then return end
+ activeRail+=1
+ local claimed=false
+ prompt.Triggered:Connect(function(player)
+  if claimed then return end
+  local data=sessions[player]
+  if not data then return end
+  claimed=true
+  data.collection[card.id]=(data.collection[card.id] or 0)+1
+  model:Destroy()
+ end)
+ local direction=rng:NextInteger(0,1)==0
+ local startZ=direction and -182 or 182
+ local endZ=-startZ
+ holder.CFrame=CFrame.new(0,7,startZ)
+ local tween=TweenService:Create(holder,TweenInfo.new(75,Enum.EasingStyle.Linear),{CFrame=CFrame.new(0,7,endZ)})
+ tween:Play()
+ tween.Completed:Connect(function()
+  if model.Parent then model:Destroy() end
+ end)
+ model.Destroying:Connect(function() activeRail-=1 end)
+end
+task.spawn(function()
+ while true do
+  task.wait(6)
+  spawnRailCard()
+ end
+end)
 local function save(player)
  local data=sessions[player]
  if not data then return end
@@ -108,7 +143,7 @@ Players.PlayerAdded:Connect(function(player)
  player.CharacterAdded:Connect(function(character)
   local root=character:WaitForChild('HumanoidRootPart',10)
   local index=assigned[player]
-  if root and index then root.CFrame=CFrame.new(bases[index].center+Vector3.new(0,5,0)) end
+  if root and index then root.CFrame=CFrame.new(bases[index].spawn) end
  end)
  task.spawn(function()
   while player.Parent and sessions[player]==data do
