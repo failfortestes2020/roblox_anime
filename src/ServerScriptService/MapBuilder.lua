@@ -1,6 +1,7 @@
 local Map = {}
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local COLORS = {Color3.fromRGB(70,145,255),Color3.fromRGB(255,110,125),Color3.fromRGB(155,100,255),Color3.fromRGB(75,205,165),Color3.fromRGB(255,190,80)}
 local function part(parent,name,size,cf,color,material)
  local p=Instance.new("Part")
@@ -110,7 +111,17 @@ function Map.Build(onSlot)
   lintel.CanCollide=false
   for i=1,3 do
    local veil=part(portalModel,"RiftVeil",Vector3.new(18-i*2,22-i*2,.12),CFrame.new(0,13,z+(i-2)*.23),Color3.fromRGB(40+i*12,23+i*5,80+i*18),Enum.Material.Neon)
-   veil.Transparency=.86+i*.025;veil.CanCollide=false
+   veil.Transparency=.79+i*.035;veil.CanCollide=false
+   local startCF=veil.CFrame
+   task.spawn(function()
+    while veil.Parent do
+     local move=TweenService:Create(veil,TweenInfo.new(2+i*.7,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{CFrame=startCF*CFrame.Angles(0,0,math.rad(6+i*3)),Transparency=.92})
+     move:Play();move.Completed:Wait()
+     if not veil.Parent then break end
+     local back=TweenService:Create(veil,TweenInfo.new(2+i*.7,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{CFrame=startCF*CFrame.Angles(0,0,math.rad(-6-i*3)),Transparency=.76+i*.035})
+     back:Play();back.Completed:Wait()
+    end
+   end)
   end
   local attachment=Instance.new("Attachment")
   attachment.Parent=portal
@@ -128,6 +139,15 @@ function Map.Build(onSlot)
   local glow=Instance.new("PointLight")
   glow.Name="RiftGlow";glow.Color=Color3.fromRGB(117,65,210)
   glow.Brightness=.8;glow.Range=22;glow.Shadows=false;glow.Parent=portal
+  task.spawn(function()
+   while glow.Parent do
+    local rise=TweenService:Create(glow,TweenInfo.new(2.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Brightness=1.6,Range=28})
+    rise:Play();rise.Completed:Wait()
+    if not glow.Parent then break end
+    local fall=TweenService:Create(glow,TweenInfo.new(2.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Brightness=.65,Range=20})
+    fall:Play();fall.Completed:Wait()
+   end
+  end)
   local pulse=Instance.new("Highlight")
   pulse.Name="RiftOutline";pulse.Adornee=portalModel
   pulse.FillTransparency=1;pulse.OutlineColor=Color3.fromRGB(105,59,189)
