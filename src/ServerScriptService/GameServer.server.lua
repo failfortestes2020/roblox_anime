@@ -2,8 +2,12 @@ local Players=game:GetService('Players')
 local ReplicatedStorage=game:GetService('ReplicatedStorage')
 local DataStoreService=game:GetService('DataStoreService')
 local Catalog=require(ReplicatedStorage:WaitForChild('CardCatalog'))
-local store=DataStoreService:GetDataStore('ACL_Player_v1')
-local ranks=DataStoreService:GetOrderedDataStore('ACL_Ranking_v1')
+local store, ranks
+local datastoreReady = pcall(function()
+ store=DataStoreService:GetDataStore('ACL_Player_v1')
+ ranks=DataStoreService:GetOrderedDataStore('ACL_Ranking_v1')
+end)
+if not datastoreReady then warn('ACL: DataStore indisponível; progresso temporário nesta sessão.') end
 local rng=Random.new()
 local remote=Instance.new('RemoteFunction')
 remote.Name='CardGameRequest'
@@ -29,6 +33,7 @@ local function save(player)
  local data=sessions[player]
  if not data then return end
  local payload={coins=data.coins,collection=table.clone(data.collection)}
+ if not datastoreReady then return end
  local ok,err=pcall(function() store:SetAsync('p_'..player.UserId,payload) end)
  if not ok then warn('ACL save failed:',player.UserId,err) end
  local rankOk,rankErr=pcall(function() ranks:SetAsync(tostring(player.UserId),Catalog.Score(data.collection)) end)
@@ -36,7 +41,8 @@ local function save(player)
 end
 Players.PlayerAdded:Connect(function(player)
  local data={coins=500,collection={}}
- local ok,result=pcall(function() return store:GetAsync('p_'..player.UserId) end)
+ local ok,result=false,nil
+ if datastoreReady then ok,result=pcall(function() return store:GetAsync('p_'..player.UserId) end) end
  if ok and type(result)=='table' then
   if type(result.coins)=='number' then data.coins=math.max(0,math.floor(result.coins)) end
   if type(result.collection)=='table' then
@@ -44,7 +50,7 @@ Players.PlayerAdded:Connect(function(player)
     if Catalog.Get(id) and type(qty)=='number' then data.collection[id]=math.clamp(math.floor(qty),0,1000000) end
    end
   end
- elseif not ok then warn('ACL load failed:',player.UserId,result) end
+ elseif datastoreReady and not ok then warn('ACL load failed:',player.UserId,result) end
  sessions[player]=data
  task.spawn(function()
   while player.Parent and sessions[player]==data do
@@ -80,7 +86,8 @@ remote.OnServerInvoke=function(player,action)
  end
  if action=='ranking' then
   local entries={}
-  local ok,pages=pcall(function() return ranks:GetSortedAsync(false,10) end)
+  local ok,pages=false,nil
+  if datastoreReady then ok,pages=pcall(function() return ranks:GetSortedAsync(false,10) end) end
   if ok then
    for _,entry in ipairs(pages:GetCurrentPage()) do
     local userId=tonumber(entry.key)
