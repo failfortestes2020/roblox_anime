@@ -53,16 +53,18 @@ local state=nil
 local raisedJoints={}
 local hotbarCards={}
 local holdAnimationConnection
+local equippedCardId
 local function clearHeld()
  if holdAnimationConnection then holdAnimationConnection:Disconnect();holdAnimationConnection=nil end
  if heldModel then heldModel:Destroy();heldModel=nil end
  for joint,original in pairs(raisedJoints) do
-  if joint.Parent then joint.C0=original end
+  if joint.Parent then joint.C0=original;joint.Transform=CFrame.identity end
  end
  table.clear(raisedJoints)
 end
 local function showHeld(card)
  clearHeld()
+ equippedCardId=card and card.id or nil
  if not card then return end
  local character=player.Character
  local head=character and character:FindFirstChild('Head')
@@ -72,11 +74,11 @@ local function showHeld(card)
  board.CanCollide=false;board.CanTouch=false;board.CanQuery=false;board.Massless=true
  board.Material=Enum.Material.SmoothPlastic;board.Color=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
  board.Parent=character;heldModel=board
- board.CFrame=head.CFrame*CFrame.new(0,3,-.65)
+ board.CFrame=head.CFrame*CFrame.new(0,2.45,-1.05)
  local weld=Instance.new('WeldConstraint');weld.Part0=head;weld.Part1=board;weld.Parent=board
  local surface=Instance.new('SurfaceGui');surface.Face=Enum.NormalId.Front;surface.PixelsPerStud=90;surface.Parent=board
- local image=Instance.new('ImageLabel');image.Size=UDim2.fromScale(1,.8);image.BackgroundColor3=Color3.fromRGB(30,30,38);image.Image=card.image or '';image.ScaleType=Enum.ScaleType.Fit;image.Parent=surface
- local label=Instance.new('TextLabel');label.Position=UDim2.fromScale(0,.8);label.Size=UDim2.fromScale(1,.2);label.BackgroundColor3=Color3.fromRGB(20,20,27);label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true;label.Text=card.name;label.Parent=surface
+ local image=Instance.new('ImageLabel');image.Size=UDim2.fromScale(1,1);image.BackgroundColor3=Color3.fromRGB(30,30,38);image.Image=card.image or '';image.ScaleType=Enum.ScaleType.Crop;image.Parent=surface
+ local label=Instance.new('TextLabel');label.Position=UDim2.fromScale(0,.84);label.Size=UDim2.fromScale(1,.16);label.BackgroundColor3=Color3.fromRGB(20,20,27);label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true;label.Text=card.name;label.Parent=surface
  local humanoid=character:FindFirstChildOfClass('Humanoid')
  local r15=humanoid and humanoid.RigType==Enum.HumanoidRigType.R15
  for _,jointName in ipairs(r15 and {'LeftShoulder','RightShoulder'} or {'Left Shoulder','Right Shoulder'}) do
@@ -84,15 +86,18 @@ local function showHeld(card)
   if joint and joint:IsA('Motor6D') then raisedJoints[joint]=joint.C0 end
  end
  local started=os.clock()
- holdAnimationConnection=RunService.RenderStepped:Connect(function()
+ holdAnimationConnection=RunService.PreSimulation:Connect(function()
   if not heldModel or not heldModel.Parent then return end
-  local bob=math.sin((os.clock()-started)*2.8)*math.rad(4)
-  for joint,original in pairs(raisedJoints) do
+  local bob=math.sin((os.clock()-started)*2.4)*math.rad(3)
+  for joint in pairs(raisedJoints) do
    if joint.Parent then
     local left=joint.Name:find('Left')~=nil
-    local direction=left and -1 or 1
-    local angle=r15 and math.rad(145) or math.rad(155)
-    joint.C0=original*CFrame.Angles(math.rad(-12)+bob,0,direction*(angle+bob))
+    local sign=left and -1 or 1
+    if r15 then
+     joint.Transform=CFrame.Angles(math.rad(-145)+bob,0,sign*math.rad(8))
+    else
+     joint.Transform=CFrame.Angles(0,0,sign*(math.rad(165)+bob))
+    end
    end
   end
  end)
@@ -107,7 +112,12 @@ local function request(action)
  local ok,response=pcall(function() return remote:InvokeServer(action) end)
  if not ok then notice.Text='Erro de conexão. Tente novamente.';return nil end
  if response.error then notice.Text=response.error end
- if response.state then state=response.state end
+ if response.state then
+  state=response.state
+  if state.selectedCardId~=equippedCardId then
+   if state.selectedCardId then showHeld(Catalog.Get(state.selectedCardId)) else clearHeld();equippedCardId=nil end
+  end
+ end
  if state then stats.Text=string.format('MOEDAS: %d     RENDA: $%d/s',state.coins,state.score);if updateInventory then updateInventory() end end
  return response
 end
