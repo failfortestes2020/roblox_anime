@@ -116,9 +116,9 @@ local function decorateCard(board,card)
  end
  local info=Instance.new("BillboardGui")
  info.Name="FloatingCardInfo";info.Adornee=board;info.AlwaysOnTop=false
- info.Size=UDim2.fromOffset(250,108)
+ info.Size=UDim2.new(6.5,0,2.8,0)
  info.StudsOffsetWorldSpace=Vector3.new(0,board.Size.Y/2+3.2,0)
- info.MaxDistance=85;info.Parent=board
+ info.MaxDistance=24;info.Parent=board
  local panel=Instance.new("Frame")
  panel.Name="TransparentBlackCard";panel.Size=UDim2.fromScale(1,1)
  panel.BackgroundColor3=Color3.fromRGB(0,0,0);panel.BackgroundTransparency=.35
