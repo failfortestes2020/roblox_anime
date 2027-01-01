@@ -174,4 +174,5 @@ task.spawn(function()
   task.wait(90)
   for player in pairs(sessions) do task.spawn(save,player) end
  end
-end)
+end)  local slotNumber=action:match('^remove:(%d+)')
+
