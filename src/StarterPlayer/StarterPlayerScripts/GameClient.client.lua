@@ -38,10 +38,13 @@ local scroller=create('ScrollingFrame',panel,{Position=UDim2.new(.04,0,.46,0),Si
 create('UICorner',scroller,{CornerRadius=UDim.new(0,10)})
 create('UIListLayout',scroller,{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder})
 create('UIPadding',scroller,{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8),PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8)})
-local inventory=create('Frame',gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-12),Size=UDim2.fromOffset(660,90),BackgroundColor3=Color3.fromRGB(25,25,29),BorderSizePixel=0})
-create('UIStroke',inventory,{Color=Color3.fromRGB(115,115,120),Thickness=3})
-local inventoryScroll=create('ScrollingFrame',inventory,{Position=UDim2.fromOffset(6,6),Size=UDim2.new(1,-12,1,-12),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=4,ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=UDim2.fromOffset(0,0)})
-create('UIListLayout',inventoryScroll,{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder})
+local inventory=create('Frame',gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-14),Size=UDim2.new(.82,0,0,92),BackgroundColor3=Color3.fromRGB(16,19,28),BackgroundTransparency=.06,BorderSizePixel=0})
+create('UISizeConstraint',inventory,{MaxSize=Vector2.new(780,92),MinSize=Vector2.new(280,92)})
+create('UICorner',inventory,{CornerRadius=UDim.new(0,9)})
+create('UIStroke',inventory,{Color=Color3.fromRGB(83,95,119),Thickness=2})
+create('UIPadding',inventory,{PaddingLeft=UDim.new(0,7),PaddingRight=UDim.new(0,7),PaddingTop=UDim.new(0,7),PaddingBottom=UDim.new(0,7)})
+local inventoryScroll=create('ScrollingFrame',inventory,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=UDim2.fromOffset(0,0)})
+create('UIListLayout',inventoryScroll,{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center})
 local updateInventory
 local heldModel
 local state=nil
@@ -100,23 +103,30 @@ updateInventory=function()
   local card=Catalog.Get(id)
   if card and qty>0 then table.insert(items,{card=card,qty=qty}) end
  end
- table.sort(items,function(a,b) return a.card.income>b.card.income end)
+ table.sort(items,function(a,b)
+  if a.card.income~=b.card.income then return a.card.income>b.card.income end
+  return a.card.name<b.card.name
+ end)
  for i,item in ipairs(items) do
   local card=item.card
   local selected=state.selectedCardId==card.id
-  local btn=create('TextButton',inventoryScroll,{LayoutOrder=i,Size=UDim2.fromOffset(76,76),BackgroundColor3=Color3.fromRGB(65,65,70),Text='',BorderSizePixel=0})
-  create('UIStroke',btn,{Color=selected and Color3.fromRGB(255,255,255) or Color3.fromRGB(125,125,130),Thickness=selected and 4 or 2})
-  local art=create('ImageLabel',btn,{Position=UDim2.fromOffset(4,4),Size=UDim2.new(1,-8,1,-8),BackgroundTransparency=1,Image=card.image or '',ScaleType=Enum.ScaleType.Fit})
+  local tint=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
+  local btn=create('TextButton',inventoryScroll,{LayoutOrder=i,Size=UDim2.fromOffset(74,74),BackgroundColor3=selected and Color3.fromRGB(57,67,87) or Color3.fromRGB(35,41,56),Text='',BorderSizePixel=0,ClipsDescendants=true})
+  create('UICorner',btn,{CornerRadius=UDim.new(0,5)})
+  create('UIStroke',btn,{Color=selected and Color3.fromRGB(255,255,255) or tint,Thickness=selected and 3 or 1.5,Transparency=selected and 0 or .2})
+  local art=create('ImageLabel',btn,{Position=UDim2.fromOffset(4,4),Size=UDim2.new(1,-8,1,-8),BackgroundColor3=Color3.fromRGB(24,28,39),BorderSizePixel=0,Image=card.image or '',ScaleType=Enum.ScaleType.Crop})
   if not card.image or card.image=='' then
-   create('TextLabel',art,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text=string.sub(card.name,1,2),TextScaled=true,TextColor3=Catalog.Colors[card.rarity] or Color3.new(1,1,1),Font=Enum.Font.GothamBold})
+   create('TextLabel',art,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text=string.upper(string.sub(card.name,1,2)),TextSize=29,TextColor3=tint,Font=Enum.Font.GothamBlack})
   end
-  create('TextLabel',btn,{AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(1,1),Size=UDim2.fromOffset(28,19),BackgroundTransparency=.25,BackgroundColor3=Color3.fromRGB(0,0,0),Text='x'..item.qty,TextColor3=Color3.new(1,1,1),TextSize=13,Font=Enum.Font.GothamBold})
+  create('Frame',btn,{Size=UDim2.new(1,0,0,4),BackgroundColor3=tint,BorderSizePixel=0})
+  create('TextLabel',btn,{AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-3,1,-3),Size=UDim2.fromOffset(30,19),BackgroundTransparency=.12,BackgroundColor3=Color3.fromRGB(0,0,0),Text='x'..item.qty,TextColor3=Color3.new(1,1,1),TextSize=12,Font=Enum.Font.GothamBold})
+  create('TextLabel',btn,{Position=UDim2.fromOffset(4,5),Size=UDim2.fromOffset(15,15),BackgroundColor3=Color3.fromRGB(0,0,0),BackgroundTransparency=.2,Text=tostring(i),TextColor3=Color3.fromRGB(225,230,240),TextSize=11,Font=Enum.Font.GothamBold})
   btn.MouseButton1Click:Connect(function()
    local result=request('select:'..card.id)
    if result and not result.error then showHeld(card);notice.Text='Carta equipada: '..card.name end
   end)
  end
- inventoryScroll.CanvasSize=UDim2.fromOffset(#items*81,0)
+ inventoryScroll.CanvasSize=UDim2.fromOffset(#items*79,0)
 end
 local function clear()
  for _,child in ipairs(scroller:GetChildren()) do if child:IsA('TextLabel') or child:IsA('Frame') then child:Destroy() end end
