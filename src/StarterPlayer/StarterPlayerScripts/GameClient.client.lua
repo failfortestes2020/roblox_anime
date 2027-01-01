@@ -1,6 +1,8 @@
 local Players=game:GetService('Players')
 local ReplicatedStorage=game:GetService('ReplicatedStorage')
 local player=Players.LocalPlayer
+local UserInputService=game:GetService('UserInputService')
+local RunService=game:GetService('RunService')
 local Catalog=require(ReplicatedStorage:WaitForChild('CardCatalog'))
 local remote=ReplicatedStorage:WaitForChild('CardGameRequest')
 local gui=Instance.new('ScreenGui')
@@ -49,7 +51,10 @@ local updateInventory
 local heldModel
 local state=nil
 local raisedJoints={}
+local hotbarCards={}
+local holdAnimationConnection
 local function clearHeld()
+ if holdAnimationConnection then holdAnimationConnection:Disconnect();holdAnimationConnection=nil end
  if heldModel then heldModel:Destroy();heldModel=nil end
  for joint,original in pairs(raisedJoints) do
   if joint.Parent then joint.C0=original end
@@ -72,14 +77,25 @@ local function showHeld(card)
  local surface=Instance.new('SurfaceGui');surface.Face=Enum.NormalId.Front;surface.PixelsPerStud=90;surface.Parent=board
  local image=Instance.new('ImageLabel');image.Size=UDim2.fromScale(1,.8);image.BackgroundColor3=Color3.fromRGB(30,30,38);image.Image=card.image or '';image.ScaleType=Enum.ScaleType.Fit;image.Parent=surface
  local label=Instance.new('TextLabel');label.Position=UDim2.fromScale(0,.8);label.Size=UDim2.fromScale(1,.2);label.BackgroundColor3=Color3.fromRGB(20,20,27);label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true;label.Text=card.name;label.Parent=surface
- for _,jointName in ipairs({'LeftShoulder','RightShoulder','Left Shoulder','Right Shoulder'}) do
+ local humanoid=character:FindFirstChildOfClass('Humanoid')
+ local r15=humanoid and humanoid.RigType==Enum.HumanoidRigType.R15
+ for _,jointName in ipairs(r15 and {'LeftShoulder','RightShoulder'} or {'Left Shoulder','Right Shoulder'}) do
   local joint=character:FindFirstChild(jointName,true)
-  if joint and joint:IsA('Motor6D') then
-   raisedJoints[joint]=joint.C0
-   local sign=jointName:find('Left') and -1 or 1
-   joint.C0=joint.C0*CFrame.Angles(0,0,sign*math.rad(135))
-  end
+  if joint and joint:IsA('Motor6D') then raisedJoints[joint]=joint.C0 end
  end
+ local started=os.clock()
+ holdAnimationConnection=RunService.RenderStepped:Connect(function()
+  if not heldModel or not heldModel.Parent then return end
+  local bob=math.sin((os.clock()-started)*2.8)*math.rad(4)
+  for joint,original in pairs(raisedJoints) do
+   if joint.Parent then
+    local left=joint.Name:find('Left')~=nil
+    local direction=left and -1 or 1
+    local angle=r15 and math.rad(145) or math.rad(155)
+    joint.C0=original*CFrame.Angles(math.rad(-12)+bob,0,direction*(angle+bob))
+   end
+  end
+ end)
 end
 player.CharacterAdded:Connect(function()
  clearHeld()
@@ -96,6 +112,7 @@ local function request(action)
  return response
 end
 updateInventory=function()
+ table.clear(hotbarCards)
  for _,child in ipairs(inventoryScroll:GetChildren()) do if child:IsA('TextButton') then child:Destroy() end end
  if not state then return end
  local items={}
@@ -109,6 +126,7 @@ updateInventory=function()
  end)
  for i,item in ipairs(items) do
   local card=item.card
+  hotbarCards[i]=card
   local selected=state.selectedCardId==card.id
   local tint=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
   local btn=create('TextButton',inventoryScroll,{LayoutOrder=i,Size=UDim2.fromOffset(74,74),BackgroundColor3=selected and Color3.fromRGB(57,67,87) or Color3.fromRGB(35,41,56),Text='',BorderSizePixel=0,ClipsDescendants=true})
@@ -128,6 +146,27 @@ updateInventory=function()
  end
  inventoryScroll.CanvasSize=UDim2.fromOffset(#items*79,0)
 end
+local numberKeys={
+ [Enum.KeyCode.One]=1,[Enum.KeyCode.Two]=2,[Enum.KeyCode.Three]=3,
+ [Enum.KeyCode.Four]=4,[Enum.KeyCode.Five]=5,[Enum.KeyCode.Six]=6,
+ [Enum.KeyCode.Seven]=7,[Enum.KeyCode.Eight]=8,[Enum.KeyCode.Nine]=9,
+ [Enum.KeyCode.Zero]=10,
+ [Enum.KeyCode.KeypadOne]=1,[Enum.KeyCode.KeypadTwo]=2,[Enum.KeyCode.KeypadThree]=3,
+ [Enum.KeyCode.KeypadFour]=4,[Enum.KeyCode.KeypadFive]=5,[Enum.KeyCode.KeypadSix]=6,
+ [Enum.KeyCode.KeypadSeven]=7,[Enum.KeyCode.KeypadEight]=8,[Enum.KeyCode.KeypadNine]=9,
+ [Enum.KeyCode.KeypadZero]=10
+}
+UserInputService.InputBegan:Connect(function(input,processed)
+ if processed or UserInputService:GetFocusedTextBox() then return end
+ local index=numberKeys[input.KeyCode]
+ local card=index and hotbarCards[index]
+ if not card then return end
+ local result=request('select:'..card.id)
+ if result and not result.error then
+  showHeld(card)
+  notice.Text='Carta equipada: '..card.name
+ end
+end)
 local function clear()
  for _,child in ipairs(scroller:GetChildren()) do if child:IsA('TextLabel') or child:IsA('Frame') then child:Destroy() end end
 end
