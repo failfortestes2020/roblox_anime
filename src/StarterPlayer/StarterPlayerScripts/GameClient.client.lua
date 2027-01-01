@@ -11,10 +11,10 @@ local function create(class,parent,props)
  item.Parent=parent
  return item
 end
-local background=create('Frame',gui,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(14,17,30),BorderSizePixel=0})
-local panel=create('Frame',background,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.9,0,.86,0),BackgroundColor3=Color3.fromRGB(25,29,48),BorderSizePixel=0})
+local background=create('Frame',gui,{Size=UDim2.fromScale(1,1),BackgroundTransparency=.25,BackgroundColor3=Color3.fromRGB(14,17,30),BorderSizePixel=0})
+local panel=create('Frame',background,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.9,0,.75,0),BackgroundColor3=Color3.fromRGB(25,29,48),BorderSizePixel=0})
 create('UICorner',panel,{CornerRadius=UDim.new(0,18)})
-create('UISizeConstraint',panel,{MaxSize=Vector2.new(850,650),MinSize=Vector2.new(300,340)})
+create('UISizeConstraint',panel,{MaxSize=Vector2.new(850,600),MinSize=Vector2.new(300,340)})
 create('TextLabel',panel,{Position=UDim2.new(.04,0,.03,0),Size=UDim2.new(.92,0,.08,0),BackgroundTransparency=1,Text='ANIME CARD LEGENDS',TextColor3=Color3.fromRGB(238,240,255),Font=Enum.Font.GothamBold,TextScaled=true,TextXAlignment=Enum.TextXAlignment.Left})
 local stats=create('TextLabel',panel,{Position=UDim2.new(.04,0,.13,0),Size=UDim2.new(.92,0,.07,0),BackgroundTransparency=1,Text='Carregando...',TextColor3=Color3.fromRGB(255,207,100),Font=Enum.Font.GothamMedium,TextScaled=true,TextXAlignment=Enum.TextXAlignment.Left})
 local function button(text,x,width)
@@ -38,7 +38,7 @@ local function request(action)
  if not ok then notice.Text='Erro de conexão. Tente novamente.';return nil end
  if response.error then notice.Text=response.error end
  if response.state then state=response.state end
- if state then stats.Text=string.format('MOEDAS: %d     PONTOS: %d',state.coins,state.score) end
+ if state then stats.Text=string.format('MOEDAS: %d     RENDA: $%d/s',state.coins,state.score) end
  return response
 end
 local function clear()
@@ -59,7 +59,7 @@ local function cardTile(card,quantity,locked)
   create('TextLabel',image,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text='ARTE EM BREVE\n'..string.upper(card.rarity),TextColor3=tint,TextScaled=true,Font=Enum.Font.GothamBold,TextWrapped=true})
  end
  create('TextLabel',tile,{Position=UDim2.new(0,6,0,184),Size=UDim2.new(1,-12,0,25),BackgroundTransparency=1,Text=card.name,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextScaled=true,TextWrapped=true})
- create('TextLabel',tile,{Position=UDim2.new(0,6,0,211),Size=UDim2.new(1,-12,0,27),BackgroundTransparency=1,Text=string.format('%s  |  %d PTS  |  x%d',string.upper(card.rarity),card.power,quantity),TextColor3=tint,Font=Enum.Font.GothamMedium,TextScaled=true})
+ create('TextLabel',tile,{Position=UDim2.new(0,6,0,211),Size=UDim2.new(1,-12,0,27),BackgroundTransparency=1,Text=string.format('%s  |  $%d/s  |  x%d',string.upper(card.rarity),card.income,quantity),TextColor3=tint,Font=Enum.Font.GothamMedium,TextScaled=true})
  if locked then
   create('TextLabel',image,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.fromScale(.5,1),Size=UDim2.new(1,0,0,27),BackgroundColor3=Color3.fromRGB(18,20,34),BackgroundTransparency=.15,Text='NÃO OBTIDA',TextColor3=Color3.fromRGB(220,222,233),TextSize=12,Font=Enum.Font.GothamBold})
  end
@@ -133,7 +133,7 @@ rankBtn.MouseButton1Click:Connect(function()
  listMode()
  if result then
   notice.Text=result.rankingAvailable and 'TOP 10 COLECIONADORES' or 'Ranking indisponível no momento (DataStore)'
-  for i,item in ipairs(result.ranking or {}) do entry(string.format('#%d  %s  —  %d pontos',i,item.name,item.score)) end
+  for i,item in ipairs(result.ranking or {}) do entry(string.format('#%d  %s  —  $%d/s',i,item.name,item.score)) end
   if #(result.ranking or {})==0 then entry('Nenhuma pontuação publicada ainda. Aguarde o salvamento.') end
  end
  busy=false
