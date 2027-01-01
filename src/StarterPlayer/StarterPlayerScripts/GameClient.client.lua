@@ -14,6 +14,13 @@ end
 local background=create('Frame',gui,{Size=UDim2.fromScale(1,1),BackgroundTransparency=.25,BackgroundColor3=Color3.fromRGB(14,17,30),BorderSizePixel=0})
 local panel=create('Frame',background,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.9,0,.75,0),BackgroundColor3=Color3.fromRGB(25,29,48),BorderSizePixel=0})
 create('UICorner',panel,{CornerRadius=UDim.new(0,18)})
+local toggle=create('TextButton',gui,{Position=UDim2.new(0,15,0,15),Size=UDim2.fromOffset(150,40),BackgroundColor3=Color3.fromRGB(65,75,130),Text='FECHAR MENU',TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=14})
+create('UICorner',toggle,{CornerRadius=UDim.new(0,9)})
+toggle.MouseButton1Click:Connect(function()
+ local visible=not panel.Visible
+ panel.Visible=visible;background.Visible=visible
+ toggle.Text=visible and 'FECHAR MENU' or 'ABRIR CARTAS'
+end)
 create('UISizeConstraint',panel,{MaxSize=Vector2.new(850,600),MinSize=Vector2.new(300,340)})
 create('TextLabel',panel,{Position=UDim2.new(.04,0,.03,0),Size=UDim2.new(.92,0,.08,0),BackgroundTransparency=1,Text='ANIME CARD LEGENDS',TextColor3=Color3.fromRGB(238,240,255),Font=Enum.Font.GothamBold,TextScaled=true,TextXAlignment=Enum.TextXAlignment.Left})
 local stats=create('TextLabel',panel,{Position=UDim2.new(.04,0,.13,0),Size=UDim2.new(.92,0,.07,0),BackgroundTransparency=1,Text='Carregando...',TextColor3=Color3.fromRGB(255,207,100),Font=Enum.Font.GothamMedium,TextScaled=true,TextXAlignment=Enum.TextXAlignment.Left})
@@ -86,7 +93,7 @@ local function collection()
  local owned={}
  for id,qty in pairs(state.collection) do local card=Catalog.Get(id);if card then table.insert(owned,{card=card,qty=qty}) end end
  table.sort(owned,function(a,b) return a.card.power>b.card.power end)
- notice.Text=string.format('Sua coleção: %d / %d cartas únicas',#owned,#Catalog.Cards)
+ notice.Text=string.format('Coleção: %d/%d | Na base: %d/6 | Feche o menu e use E nos slots',#owned,#Catalog.Cards,(function() local n=0;for _ in pairs(state.slots or {}) do n+=1 end;return n end)())
  if #owned==0 then cardTile(Catalog.Cards[1],0) end
  for _,item in ipairs(owned) do cardTile(item.card,item.qty) end
 end
