@@ -84,17 +84,55 @@ function Map.Build(onSlot)
  track.Parent=world
  part(track,"TrackBed",Vector3.new(22,.6,390),CFrame.new(0,-.25,0),Color3.fromRGB(37,43,58),Enum.Material.Metal)
  for _,x in ipairs({-8,8}) do
-  part(track,"Rail",Vector3.new(1.1,.6,385),CFrame.new(x,.35,0),Color3.fromRGB(105,211,255),Enum.Material.Neon)
+  part(track,"Rail",Vector3.new(1.1,.45,385),CFrame.new(x,.25,0),Color3.fromRGB(73,84,101),Enum.Material.Metal)
  end
  for z=-185,185,10 do
   part(track,"RailTie",Vector3.new(19,.35,2),CFrame.new(0,.1,z),Color3.fromRGB(92,104,126),Enum.Material.Metal)
  end
  for _,z in ipairs({-194,194}) do
-  local portal=part(track,"Portal",Vector3.new(25,29,3),CFrame.new(0,14,z),Color3.fromRGB(97,53,179),Enum.Material.Neon)
-  portal.Transparency=.35
+  local portalModel=Instance.new("Model")
+  portalModel.Name=z<0 and "EntrancePortal" or "ExitPortal"
+  portalModel.Parent=track
+  local violet=Color3.fromRGB(95,49,178)
+  local dark=Color3.fromRGB(15,11,32)
+  local portal=part(portalModel,"RiftSurface",Vector3.new(20,24,.5),CFrame.new(0,13,z),dark,Enum.Material.SmoothPlastic)
   portal.CanCollide=false
-  local light=Instance.new("PointLight")
-  light.Brightness=2;light.Range=35;light.Parent=portal
+  local frame=part(portalModel,"PortalFrame",Vector3.new(25,29,1.5),CFrame.new(0,14,z),Color3.fromRGB(38,28,65),Enum.Material.Slate)
+  frame.CanCollide=false
+  frame.Transparency=.72
+  for _,x in ipairs({-11.5,11.5}) do
+   local column=part(portalModel,"ObsidianPillar",Vector3.new(3,28,4),CFrame.new(x,14,z),Color3.fromRGB(25,23,39),Enum.Material.Slate)
+   column.CanCollide=false
+   local rune=part(portalModel,"RuneLine",Vector3.new(.35,24,.25),CFrame.new(x,14,z-2.12),violet,Enum.Material.Neon)
+   rune.Transparency=.45;rune.CanCollide=false
+  end
+  local lintel=part(portalModel,"ObsidianArch",Vector3.new(26,3,4),CFrame.new(0,28,z),Color3.fromRGB(25,23,39),Enum.Material.Slate)
+  lintel.CanCollide=false
+  for i=1,3 do
+   local veil=part(portalModel,"RiftVeil",Vector3.new(18-i*2,22-i*2,.12),CFrame.new(0,13,z+(i-2)*.23),Color3.fromRGB(40+i*12,23+i*5,80+i*18),Enum.Material.Neon)
+   veil.Transparency=.86+i*.025;veil.CanCollide=false
+  end
+  local attachment=Instance.new("Attachment")
+  attachment.Parent=portal
+  local particles=Instance.new("ParticleEmitter")
+  particles.Name="ShadowRiftParticles";particles.Parent=attachment
+  particles.Texture="rbxasset://textures/particles/sparkles_main.dds"
+  particles.Color=ColorSequence.new(Color3.fromRGB(81,40,160),Color3.fromRGB(171,91,255))
+  particles.LightEmission=.25;particles.Rate=22
+  particles.Lifetime=NumberRange.new(1.2,2.8)
+  particles.Speed=NumberRange.new(1,3)
+  particles.SpreadAngle=Vector2.new(180,180)
+  particles.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(.5,.8),NumberSequenceKeypoint.new(1,0)})
+  particles.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(1,1)})
+  particles.RotSpeed=NumberRange.new(-55,55)
+  local glow=Instance.new("PointLight")
+  glow.Name="RiftGlow";glow.Color=Color3.fromRGB(117,65,210)
+  glow.Brightness=.8;glow.Range=22;glow.Shadows=false;glow.Parent=portal
+  local pulse=Instance.new("Highlight")
+  pulse.Name="RiftOutline";pulse.Adornee=portalModel
+  pulse.FillTransparency=1;pulse.OutlineColor=Color3.fromRGB(105,59,189)
+  pulse.OutlineTransparency=.65;pulse.DepthMode=Enum.HighlightDepthMode.Occluded
+  pulse.Parent=portalModel
  end
  return bases
 end
