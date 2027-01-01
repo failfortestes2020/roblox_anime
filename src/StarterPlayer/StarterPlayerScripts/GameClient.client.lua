@@ -48,6 +48,30 @@ create('UIPadding',inventory,{PaddingLeft=UDim.new(0,7),PaddingRight=UDim.new(0,
 local inventoryScroll=create('ScrollingFrame',inventory,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=UDim2.fromOffset(0,0)})
 create('UIListLayout',inventoryScroll,{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center})
 local updateInventory
+-- Local portal animation also handles streamed parts.
+local TweenService=game:GetService('TweenService')
+local function animateVoid(node)
+ if not node:IsA('UIGradient') then return end
+ local surface=node:FindFirstAncestor('AnimatedVoid')
+ if not surface then return end
+ local disk=node.Parent.Parent
+ local index=tonumber(disk.Name:match('^VoidRing(%d+)$'))
+ local speed=index and (1.3+index*.34) or 6
+ local direction=index and index%2==0 and -1 or 1
+ node.Rotation=0
+ TweenService:Create(node,TweenInfo.new(speed,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut,-1),{Rotation=direction*360}):Play()
+ if index then
+  local size=.92-index*.14
+  disk.Size=UDim2.fromScale(size,size*.83)
+  TweenService:Create(disk,TweenInfo.new(.85+index*.08,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{
+   Size=UDim2.fromScale(size+.1,(size+.1)*.83),
+   Position=UDim2.fromScale(.5+direction*.035,.46)
+  }):Play()
+ end
+end
+workspace.DescendantAdded:Connect(animateVoid)
+for _,node in ipairs(workspace:GetDescendants()) do animateVoid(node) end
+print('[Cartas V3] Portais e animacao de equipar ativos')
 local heldModel
 local state=nil
 local raisedJoints={}
@@ -58,7 +82,7 @@ local holdingRig
 local function clearHeld()
  if holdAnimationConnection then holdAnimationConnection:Disconnect();holdAnimationConnection=nil end
  if heldModel then heldModel:Destroy();heldModel=nil end
- holdingRig=nil
+ if holdingRig then holdingRig:Disconnect();holdingRig=nil end
  for joint,original in pairs(raisedJoints) do
   if joint.Parent then joint.C0=original;joint.Transform=CFrame.identity end
  end
@@ -76,35 +100,66 @@ local function showHeld(card)
  board.CanCollide=false;board.CanTouch=false;board.CanQuery=false;board.Massless=true
  board.Material=Enum.Material.SmoothPlastic;board.Color=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
  board.Parent=character;heldModel=board
- board.CFrame=head.CFrame*CFrame.new(0,2.6,-1.05)
- local weld=Instance.new('WeldConstraint');weld.Part0=head;weld.Part1=board;weld.Parent=board
+ board.Anchored=true
+ board.CFrame=head.CFrame*CFrame.new(0,-1,-1.5)
  local surface=Instance.new('SurfaceGui');surface.Face=Enum.NormalId.Front;surface.PixelsPerStud=90;surface.Parent=board
  local image=Instance.new('ImageLabel');image.Size=UDim2.fromScale(1,1);image.BackgroundColor3=Color3.fromRGB(30,30,38);image.Image=card.image or '';image.ScaleType=Enum.ScaleType.Crop;image.Parent=surface
  local label=Instance.new('TextLabel');label.Position=UDim2.fromScale(0,.84);label.Size=UDim2.fromScale(1,.16);label.BackgroundColor3=Color3.fromRGB(20,20,27);label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true;label.Text=card.name;label.Parent=surface
- local humanoid=character:FindFirstChildOfClass('Humanoid')
- local r15=humanoid and humanoid.RigType==Enum.HumanoidRigType.R15
- local upper=character:FindFirstChild(r15 and 'UpperTorso' or 'Torso')
- if upper then
-  for _,name in ipairs(r15 and {'LeftShoulder','RightShoulder'} or {'Left Shoulder','Right Shoulder'}) do
-   local joint=upper:FindFirstChild(name)
-   if joint and joint:IsA('Motor6D') then raisedJoints[joint]=joint.C0 end
-  end
- end
+ surface.LightInfluence=0
+ surface.CanvasSize=Vector2.new(360,495)
+ local back=surface:Clone()
+ back.Face=Enum.NormalId.Back
+ back.Parent=board
+ local torso=character:FindFirstChild('UpperTorso') or character:FindFirstChild('Torso')
+ if not torso then clearHeld();return end
  local started=os.clock()
- holdAnimationConnection=RunService.RenderStepped:Connect(function()
-  if not heldModel or not heldModel.Parent then return end
-  local bob=math.sin((os.clock()-started)*2.5)*math.rad(3)
-  for joint,original in pairs(raisedJoints) do
-   if joint.Parent then
-    local left=joint.Name:find('Left')~=nil
-    local sign=left and -1 or 1
-    if r15 then
-     joint.C0=original*CFrame.Angles(math.rad(-135)+bob,0,sign*math.rad(8))
-    else
-     joint.C0=original*CFrame.Angles(0,0,sign*(math.rad(155)+bob))
-    end
+ local count=0
+ local function bind()
+  for _,joint in ipairs(character:GetDescendants()) do
+   if joint:IsA('Motor6D') and joint.Part0==torso and joint.Part1 and
+     (joint.Name:match('^Left ?Shoulder$') or joint.Name:match('^Right ?Shoulder$')) and not raisedJoints[joint] then
+    raisedJoints[joint]=joint.C0
+    count+=1
    end
   end
+ end
+ bind()
+ local retry=.25
+ holdAnimationConnection=RunService.PreSimulation:Connect(function()
+  if not board.Parent or not torso.Parent then clearHeld();return end
+  local t=os.clock()-started
+  if count<2 and t>=retry then
+   bind()
+   if count<2 and retry==.25 then warn('[Cartas V3] Ombros encontrados',count) end
+   retry=t+1
+  end
+  local u=math.min(t/.55,1)
+  local lift=u*u*(3-2*u)
+  local angle=math.rad(155+3*math.sin(t*2.8))*lift
+  for joint,base in pairs(raisedJoints) do
+   if joint.Parent then
+    local side=joint.Name:find('Left') and -1 or 1
+    local rotation=CFrame.Angles(0,0,side*.11*lift)*CFrame.Angles(angle,0,0)
+    joint.Transform=base.Rotation:Inverse()*rotation*base.Rotation
+   else
+    raisedJoints[joint]=nil
+    count-=1
+   end
+  end
+ end)
+ holdingRig=RunService.PreRender:Connect(function()
+  if not board.Parent or not torso.Parent then return end
+  local left=character:FindFirstChild('LeftHand') or character:FindFirstChild('Left Arm')
+  local right=character:FindFirstChild('RightHand') or character:FindFirstChild('Right Arm')
+  if not left or not right then return end
+  local function grip(arm)
+   return arm.CFrame:PointToWorldSpace(Vector3.new(0,arm.Name:find(' Arm') and -.85 or 0,0))
+  end
+  local center=(grip(left)+grip(right))*.5
+  local pos=torso.CFrame:PointToObjectSpace(center)
+  local u=math.min((os.clock()-started)/.55,1)
+  board.CFrame=torso.CFrame*CFrame.new(pos.X,pos.Y+1.5,math.min(pos.Z,-.83)-.55*(1-u))
+    *CFrame.Angles(-.5*(1-u),0,0)
  end)
 end
 player.CharacterAdded:Connect(function()
@@ -119,7 +174,7 @@ local function request(action)
  if response.error then notice.Text=response.error end
  if response.state then
   state=response.state
-  if state.selectedCardId~=equippedCardId then
+  if state.selectedCardId~=equippedCardId or (not response.error and action:match('^select:')) then
    if state.selectedCardId then showHeld(Catalog.Get(state.selectedCardId)) else clearHeld();equippedCardId=nil end
   end
  end
@@ -156,7 +211,7 @@ updateInventory=function()
   create('TextLabel',btn,{Position=UDim2.fromOffset(4,5),Size=UDim2.fromOffset(15,15),BackgroundColor3=Color3.fromRGB(0,0,0),BackgroundTransparency=.2,Text=tostring(i),TextColor3=Color3.fromRGB(225,230,240),TextSize=11,Font=Enum.Font.GothamBold})
   btn.MouseButton1Click:Connect(function()
    local result=request('select:'..card.id)
-   if result and not result.error then showHeld(card);notice.Text='Carta equipada: '..card.name end
+   if result and not result.error then notice.Text='Carta equipada: '..card.name end
   end)
  end
  inventoryScroll.CanvasSize=UDim2.fromOffset(#items*79,0)
@@ -178,7 +233,6 @@ UserInputService.InputBegan:Connect(function(input,processed)
  if not card then return end
  local result=request('select:'..card.id)
  if result and not result.error then
-  showHeld(card)
   notice.Text='Carta equipada: '..card.name
  end
 end)
@@ -283,8 +337,7 @@ request('state')
 if state and not state.selectedCardId then
  local first=hotbarCards[1]
  if first then
-  local result=request('select:'..first.id)
-  if result and not result.error then showHeld(first) end
+  request('select:'..first.id)
  end
 end
 collection()
