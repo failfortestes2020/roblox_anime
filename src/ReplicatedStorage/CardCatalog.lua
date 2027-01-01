@@ -1,6 +1,15 @@
 local Catalog = {}
 Catalog.PackPrice = 100
 Catalog.Cards = {
+ -- Fan prototype only: Gachiakuta characters require licensing before public release.
+ {id='g_rudo',name='Rudo',rarity='Common',power=10,series='Gachiakuta',image=''},
+ {id='g_enjin',name='Enjin',rarity='Common',power=14,series='Gachiakuta',image=''},
+ {id='g_zanka',name='Zanka',rarity='Rare',power=40,series='Gachiakuta',image=''},
+ {id='g_riyo',name='Riyo',rarity='Rare',power=35,series='Gachiakuta',image=''},
+ {id='g_jabber',name='Jabber',rarity='Epic',power=100,series='Gachiakuta',image=''},
+ {id='g_fu',name='Fu',rarity='Epic',power=120,series='Gachiakuta',image=''},
+ {id='g_regto',name='Regto',rarity='Legendary',power=350,series='Gachiakuta',image=''},
+ {id='g_forest',name='A Floresta do Lixo',rarity='Mythic',power=1000,series='Gachiakuta',image=''},
  {id='aiko',name='Aiko, Aprendiz da Aurora',rarity='Common',power=10},
  {id='ren',name='Ren, Espadachim Errante',rarity='Common',power=12},
  {id='mika',name='Mika, Guardiã da Floresta',rarity='Common',power=14},
