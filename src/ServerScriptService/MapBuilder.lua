@@ -18,9 +18,7 @@ function Map.Build(onSlot)
  local old=Workspace:FindFirstChild("ACL_World");if old then old:Destroy() end
  local world=Instance.new("Folder");world.Name="ACL_World";world.Parent=Workspace
  part(world,"Island",Vector3.new(440,2,440),CFrame.new(0,-2,0),Color3.fromRGB(28,33,45),Enum.Material.Slate)
- part(world,"CentralPlaza",Vector3.new(65,1,65),CFrame.new(0,-.5,0),Color3.fromRGB(53,61,85),Enum.Material.Concrete)
- part(world,"CentralMonument",Vector3.new(10,16,10),CFrame.new(0,8,0),Color3.fromRGB(93,79,155),Enum.Material.Neon)
- local spawn=Instance.new("SpawnLocation");spawn.Name="CentralSpawn";spawn.Size=Vector3.new(10,1,10);spawn.CFrame=CFrame.new(0,1,24);spawn.Anchored=true;spawn.Neutral=true;spawn.Parent=world
+ local spawn=Instance.new("SpawnLocation");spawn.Name="CentralSpawn";spawn.Size=Vector3.new(10,1,10);spawn.CFrame=CFrame.new(0,1,24);spawn.Anchored=true;spawn.Neutral=true;spawn.Transparency=1;spawn.CanCollide=false;spawn.Parent=world
  local bases={}
  for i=1,10 do
   local angle=(i-1)*math.pi/5
@@ -72,6 +70,7 @@ function Map.Build(onSlot)
    local row=(n-1)%3
    local pos=at(side*25,0,(row-1)*21)
    local pedestal=part(model,"Slot_"..n,Vector3.new(9,1,9),pos*CFrame.new(0,.6,0),Color3.fromRGB(66,72,99))
+   pedestal:SetAttribute("WallSide",side)
    part(model,"SlotGlow_"..n,Vector3.new(9.3,.2,9.3),pos*CFrame.new(0,.1,0),color,Enum.Material.Neon)
    local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Posicionar carta";prompt.ObjectText="Slot "..n;prompt.HoldDuration=.2;prompt.MaxActivationDistance=12;prompt.Parent=pedestal
    prompt.Triggered:Connect(function(player) onSlot(player,i,n) end)
@@ -85,7 +84,9 @@ function Map.Display(base,slot,card)
  local pedestal=base.slots[slot].pedestal
  local old=pedestal:FindFirstChild("CardDisplay");if old then old:Destroy() end
  if not card then return end
- local board=part(pedestal,"CardDisplay",Vector3.new(6,8,.4),pedestal.CFrame*CFrame.new(0,4.6,0),Color3.fromRGB(25,29,48))
+ local side=pedestal:GetAttribute("WallSide") or -1
+ local facing=side==-1 and -math.pi/2 or math.pi/2
+ local board=part(pedestal,"CardDisplay",Vector3.new(6,8,.4),pedestal.CFrame*CFrame.new(0,4.6,0)*CFrame.Angles(0,facing,0),Color3.fromRGB(25,29,48))
  board.CanCollide=false
  local surface=Instance.new("SurfaceGui");surface.Face=Enum.NormalId.Front;surface.PixelsPerStud=50;surface.Parent=board
  local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundColor3=Color3.fromRGB(24,27,44);label.TextColor3=Color3.new(1,1,1);label.Font=Enum.Font.GothamBold;label.TextScaled=true;label.TextWrapped=true;label.Text=card.name.."\n$"..card.income.."/s";label.Parent=surface
