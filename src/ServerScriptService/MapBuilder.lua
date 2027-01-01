@@ -113,18 +113,29 @@ local function decorateCard(board,card)
    placeholder.Text=string.upper(string.sub(card.name,1,1));placeholder.Font=Enum.Font.GothamBlack
    placeholder.TextScaled=true;placeholder.TextColor3=accent;placeholder.Parent=art
   end
-  local function caption(name,position,size,value,bg,textColor)
-   local label=Instance.new("TextLabel")
-   label.Name=name;label.Position=position;label.Size=size;label.BackgroundColor3=bg
-   label.BackgroundTransparency=.12;label.BorderSizePixel=0;label.Text=value
-   label.TextColor3=textColor;label.Font=Enum.Font.GothamBold
-   label.TextScaled=true;label.TextWrapped=true;label.Parent=gui
-   local limit=Instance.new("UITextSizeConstraint");limit.MaxTextSize=38;limit.MinTextSize=10;limit.Parent=label
-  end
-  caption("Price",UDim2.fromScale(.07,.035),UDim2.fromScale(.86,.13),"$"..tostring(card.price or 0),Color3.fromRGB(16,21,31),Color3.fromRGB(255,228,118))
-  caption("CharacterName",UDim2.fromScale(.035,.76),UDim2.fromScale(.93,.13),card.name,Color3.fromRGB(16,21,31),Color3.new(1,1,1))
-  caption("Rarity",UDim2.fromScale(.17,.895),UDim2.fromScale(.66,.085),string.upper(card.rarity),Color3.fromRGB(16,21,31),accent)
  end
+ local info=Instance.new("BillboardGui")
+ info.Name="FloatingCardInfo";info.Adornee=board;info.AlwaysOnTop=false
+ info.Size=UDim2.fromOffset(250,108)
+ info.StudsOffsetWorldSpace=Vector3.new(0,board.Size.Y/2+3.2,0)
+ info.MaxDistance=85;info.Parent=board
+ local panel=Instance.new("Frame")
+ panel.Name="TransparentBlackCard";panel.Size=UDim2.fromScale(1,1)
+ panel.BackgroundColor3=Color3.fromRGB(0,0,0);panel.BackgroundTransparency=.35
+ panel.BorderSizePixel=0;panel.Parent=info
+ local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,9);corner.Parent=panel
+ local stroke=Instance.new("UIStroke");stroke.Color=accent;stroke.Thickness=1.5;stroke.Transparency=.2;stroke.Parent=panel
+ local function line(name,y,height,value,textColor,textSize)
+  local label=Instance.new("TextLabel")
+  label.Name=name;label.Position=UDim2.new(0,8,0,y);label.Size=UDim2.new(1,-16,0,height)
+  label.BackgroundTransparency=1;label.Text=value;label.TextColor3=textColor
+  label.TextSize=textSize;label.TextWrapped=true;label.Font=Enum.Font.GothamBold
+  label.Parent=panel
+  return label
+ end
+ line("Price",5,30,"$"..tostring(card.price or 0),Color3.fromRGB(255,227,116),25)
+ line("CharacterName",37,40,card.name,Color3.new(1,1,1),17)
+ line("Rarity",79,23,string.upper(card.rarity),accent,16)
 end
 function Map.RailCard(card)
  local world=Workspace:FindFirstChild("ACL_World")
