@@ -8,4 +8,4 @@ for key, value in sorted(ids.items()):
         raise ValueError(f"Invalid asset key or ID: {key}")
     lines.append(f'  ["{key}"] = "{value}",')
 lines.append("}")
-(root / "src/ReplicatedStorage/AssetIds.lua").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+(root / "src/ReplicatedStorage/AssetIds.lua").write_text("\n".join(lines) + "\n", encoding="utf-8")
