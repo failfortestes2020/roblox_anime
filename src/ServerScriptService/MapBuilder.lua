@@ -116,26 +116,33 @@ local function decorateCard(board,card)
  end
  local info=Instance.new("BillboardGui")
  info.Name="FloatingCardInfo";info.Adornee=board;info.AlwaysOnTop=false
- info.Size=UDim2.new(6.5,0,2.8,0)
+ info.Size=UDim2.new(6.5,0,2.9,0)
  info.StudsOffsetWorldSpace=Vector3.new(0,board.Size.Y/2+3.2,0)
  info.MaxDistance=45;info.Parent=board
  local panel=Instance.new("Frame")
  panel.Name="TransparentBlackCard";panel.Size=UDim2.fromScale(1,1)
- panel.BackgroundColor3=Color3.fromRGB(0,0,0);panel.BackgroundTransparency=.35
+ panel.BackgroundColor3=Color3.fromRGB(0,0,0);panel.BackgroundTransparency=.28
  panel.BorderSizePixel=0;panel.Parent=info
- local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,9);corner.Parent=panel
- local stroke=Instance.new("UIStroke");stroke.Color=accent;stroke.Thickness=1.5;stroke.Transparency=.2;stroke.Parent=panel
- local function line(name,y,height,value,textColor,textSize)
+ local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(.12,0);corner.Parent=panel
+ local stroke=Instance.new("UIStroke");stroke.Color=accent;stroke.Thickness=1.5;stroke.Transparency=.15;stroke.Parent=panel
+ local padding=Instance.new("UIPadding")
+ padding.PaddingTop=UDim.new(.045,0);padding.PaddingBottom=UDim.new(.045,0)
+ padding.PaddingLeft=UDim.new(.055,0);padding.PaddingRight=UDim.new(.055,0);padding.Parent=panel
+ local layout=Instance.new("UIListLayout")
+ layout.FillDirection=Enum.FillDirection.Vertical;layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
+ layout.VerticalAlignment=Enum.VerticalAlignment.Center;layout.SortOrder=Enum.SortOrder.LayoutOrder
+ layout.Padding=UDim.new(.025,0);layout.Parent=panel
+ local function line(name,order,height,value,textColor)
   local label=Instance.new("TextLabel")
-  label.Name=name;label.Position=UDim2.new(0,8,0,y);label.Size=UDim2.new(1,-16,0,height)
+  label.Name=name;label.LayoutOrder=order;label.Size=UDim2.new(1,0,height,0)
   label.BackgroundTransparency=1;label.Text=value;label.TextColor3=textColor
-  label.TextSize=textSize;label.TextWrapped=true;label.Font=Enum.Font.GothamBold
+  label.TextScaled=true;label.TextWrapped=true;label.Font=Enum.Font.GothamBold
   label.Parent=panel
   return label
  end
- line("Price",5,30,"$"..tostring(card.price or 0),Color3.fromRGB(255,227,116),25)
- line("CharacterName",37,40,card.name,Color3.new(1,1,1),17)
- line("Rarity",79,23,string.upper(card.rarity),accent,16)
+ line("Price",1,.30,"$"..tostring(card.price or 0),Color3.fromRGB(255,227,116))
+ line("CharacterName",2,.37,card.name,Color3.new(1,1,1))
+ line("Rarity",3,.21,string.upper(card.rarity),accent)
 end
 function Map.RailCard(card)
  local world=Workspace:FindFirstChild("ACL_World")
