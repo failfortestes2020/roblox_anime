@@ -204,4 +204,14 @@ task.spawn(function()
   task.wait(90)
   for player in pairs(sessions) do task.spawn(save,player) end
  end
-end)
+end)  local slotNumber=action:match('^remove:(%d+)$')
+  if slotNumber then
+   local slot=tonumber(slotNumber)
+   if slot>=1 and slot<=6 then
+    data.slots[slot]=nil
+    refreshBase(player)
+    return {state=snapshot(data)}
+   end
+  end
+  if action=='ranking' then
+
