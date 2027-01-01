@@ -71,7 +71,7 @@ local function animateVoid(node)
 end
 workspace.DescendantAdded:Connect(animateVoid)
 for _,node in ipairs(workspace:GetDescendants()) do animateVoid(node) end
-print('[Cartas V3] Portais e animacao de equipar ativos')
+print('[Cartas V4] Portais e animacao de equipar ativos')
 local heldModel
 local state=nil
 local raisedJoints={}
@@ -83,8 +83,8 @@ local function clearHeld()
  if holdAnimationConnection then holdAnimationConnection:Disconnect();holdAnimationConnection=nil end
  if heldModel then heldModel:Destroy();heldModel=nil end
  if holdingRig then holdingRig:Disconnect();holdingRig=nil end
- for joint,original in pairs(raisedJoints) do
-  if joint.Parent then joint.C0=original;joint.Transform=CFrame.identity end
+ for joint,_ in pairs(raisedJoints) do
+  if joint.Parent then joint.Transform=CFrame.identity end
  end
  table.clear(raisedJoints)
 end
@@ -112,39 +112,87 @@ local function showHeld(card)
  back.Parent=board
  local torso=character:FindFirstChild('UpperTorso') or character:FindFirstChild('Torso')
  if not torso then clearHeld();return end
- local started=os.clock()
- local shoulders={}
- for _,joint in ipairs(character:GetDescendants()) do
-  if joint:IsA('Motor6D') and (joint.Name=='LeftShoulder' or joint.Name=='RightShoulder' or joint.Name=='Left Shoulder' or joint.Name=='Right Shoulder') then
-   shoulders[joint]=joint.C0
-   raisedJoints[joint]=joint.C0
+ board.LocalTransparencyModifier=1
+ local started
+ local retry=0
+ local function bind()
+  for _,j in ipairs(character:GetDescendants()) do
+   local p,q,frame,reversed
+   if j:IsA('Motor6D') then
+    p,q,frame=j.Part0,j.Part1,j.C0
+   elseif j.ClassName=='AnimationConstraint' and j.Attachment0 and j.Attachment1 then
+    p,q,frame=j.Attachment0.Parent,j.Attachment1.Parent,j.Attachment0.CFrame
+   end
+   if p and q and j.ClassName=='AnimationConstraint' and (q==torso or p.Name:match('Hand$') or (p.Name:match('LowerArm$') and q.Name:match('UpperArm$'))) then
+    p,q,frame,reversed=q,p,j.Attachment1.CFrame,true
+   end
+   if p and q then
+    for _,side in ipairs({'Left','Right'}) do
+     local upper=side..'UpperArm'
+     local lower=side..'LowerArm'
+     local shoulder=p==torso and (q.Name==upper or q.Name==side..' Arm')
+     if shoulder or (p.Name==upper and q.Name==lower) or (p.Name==lower and q.Name==side..'Hand') then
+      raisedJoints[j]={reversed=reversed,basis=frame.Rotation,shoulder=shoulder,side=side}
+     end
+    end
+   end
   end
  end
- -- Raise both arms in a triumphant overhead pose. C0 is applied after the
- -- default Animator, unlike Transform which can be overwritten each frame.
+ local left,right
  holdAnimationConnection=RunService.PreSimulation:Connect(function()
   if not board.Parent or not torso.Parent then clearHeld();return end
-  local elapsed=os.clock()-started
-  local u=math.clamp(elapsed/.65,0,1)
+  local now=os.clock()
+  if not started and now>=retry then
+   retry=now+.4
+   bind()
+   left=character:FindFirstChild('LeftHand') or character:FindFirstChild('Left Arm')
+   right=character:FindFirstChild('RightHand') or character:FindFirstChild('Right Arm')
+   local found={}
+   for j,data in pairs(raisedJoints) do
+    if j.Parent and data.shoulder then found[data.side]=j.ClassName end
+   end
+   if left and right and found.Left and found.Right then
+    started=now
+    print('[Cartas V4] Ombros',found.Left,found.Right)
+   end
+  end
+  if not started then return end
+  local t=now-started
+  local u=math.clamp(t/.72,0,1)
   local lift=u*u*(3-2*u)
-  local wave=math.sin(elapsed*2.2)*math.rad(2)
-  for joint,base in pairs(shoulders) do
+  local angle=math.rad(24+lift*(142+1.5*math.sin(t*2.4)))
+  for joint,data in pairs(raisedJoints) do
    if joint.Parent then
-    local side=joint.Name:find('Left') and -1 or 1
-    joint.C0=base*CFrame.Angles(math.rad(165)*lift+wave*lift,0,side*math.rad(18)*lift)
+    if data.shoulder then
+     local sign=data.side=='Left' and -1 or 1
+     local rotation=CFrame.Angles(0,0,sign*.15*lift)*CFrame.Angles(angle,0,0)
+     if data.reversed then rotation=rotation:Inverse() end
+     joint.Transform=data.basis:Inverse()*rotation*data.basis
+    else
+     joint.Transform=CFrame.identity
+    end
    end
   end
  end)
+ local function grip(arm)
+  if arm.Name:find(' Arm') then
+   return arm.CFrame:PointToWorldSpace(Vector3.new(0,-arm.Size.Y*.44,0))
+  end
+  return arm.Position
+ end
  holdingRig=RunService.PreRender:Connect(function()
-  if not board.Parent or not head.Parent then return end
-  local elapsed=os.clock()-started
-  local u=math.clamp(elapsed/.65,0,1)
-  local lift=u*u*(3-2*u)
-  local sway=math.sin(elapsed*2.2)*.08*lift
-  -- Start near the chest and lift the card visibly above the head.
-  local y=-1.15+4.15*lift
-  local z=-1.35-.35*lift
-  board.CFrame=head.CFrame*CFrame.new(sway,y,z)*CFrame.Angles(-.24*(1-lift),0,0)
+  if not started or not board.Parent or not left.Parent or not right.Parent then return end
+  local l,r=grip(left),grip(right)
+  local span=r-l
+  if span.Magnitude<.1 then return end
+  local x=span.Unit
+  local normal=x:Cross(torso.CFrame.UpVector)
+  if normal.Magnitude<.1 then return end
+  local up=normal.Unit:Cross(x)
+  local width=math.max(2.4,span.Magnitude+.2)
+  board.Size=Vector3.new(width,width*1.375,.15)
+  board.CFrame=CFrame.fromMatrix((l+r)*.5,x,up)*CFrame.new(0,board.Size.Y*.5-.1,-.07)
+  board.LocalTransparencyModifier=0
  end)
 end
 player.CharacterAdded:Connect(function()
