@@ -38,13 +38,50 @@ local scroller=create('ScrollingFrame',panel,{Position=UDim2.new(.04,0,.46,0),Si
 create('UICorner',scroller,{CornerRadius=UDim.new(0,10)})
 create('UIListLayout',scroller,{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder})
 create('UIPadding',scroller,{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8),PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8)})
-local inventory=create('Frame',gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-16),Size=UDim2.new(.8,0,0,88),BackgroundColor3=Color3.fromRGB(20,24,39),BackgroundTransparency=.12,BorderSizePixel=0})
-create('UICorner',inventory,{CornerRadius=UDim.new(0,12)})
-create('UISizeConstraint',inventory,{MaxSize=Vector2.new(780,88)})
-local inventoryTitle=create('TextLabel',inventory,{Size=UDim2.new(1,0,0,21),BackgroundTransparency=1,Text='INVENTÁRIO | Selecione uma carta para colocar na base',TextColor3=Color3.fromRGB(235,240,255),TextSize=12,Font=Enum.Font.GothamBold})
-local inventoryScroll=create('ScrollingFrame',inventory,{Position=UDim2.fromOffset(8,25),Size=UDim2.new(1,-16,0,56),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=UDim2.fromOffset(0,0)})
-local inventoryLayout=create('UIListLayout',inventoryScroll,{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder})
+local inventory=create('Frame',gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-12),Size=UDim2.fromOffset(660,90),BackgroundColor3=Color3.fromRGB(25,25,29),BorderSizePixel=0})
+create('UIStroke',inventory,{Color=Color3.fromRGB(115,115,120),Thickness=3})
+local inventoryScroll=create('ScrollingFrame',inventory,{Position=UDim2.fromOffset(6,6),Size=UDim2.new(1,-12,1,-12),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=4,ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=UDim2.fromOffset(0,0)})
+create('UIListLayout',inventoryScroll,{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder})
 local updateInventory
+local heldModel
+local raisedJoints={}
+local function clearHeld()
+ if heldModel then heldModel:Destroy();heldModel=nil end
+ for joint,original in pairs(raisedJoints) do
+  if joint.Parent then joint.C0=original end
+ end
+ table.clear(raisedJoints)
+end
+local function showHeld(card)
+ clearHeld()
+ if not card then return end
+ local character=player.Character
+ local head=character and character:FindFirstChild('Head')
+ if not head then return end
+ local board=Instance.new('Part')
+ board.Name='HeldAnimeCard';board.Size=Vector3.new(2.4,3.3,.15)
+ board.CanCollide=false;board.CanTouch=false;board.CanQuery=false;board.Massless=true
+ board.Material=Enum.Material.SmoothPlastic;board.Color=Catalog.Colors[card.rarity] or Color3.new(1,1,1)
+ board.Parent=character;heldModel=board
+ board.CFrame=head.CFrame*CFrame.new(0,3,-.65)
+ local weld=Instance.new('WeldConstraint');weld.Part0=head;weld.Part1=board;weld.Parent=board
+ local surface=Instance.new('SurfaceGui');surface.Face=Enum.NormalId.Front;surface.PixelsPerStud=90;surface.Parent=board
+ local image=Instance.new('ImageLabel');image.Size=UDim2.fromScale(1,.8);image.BackgroundColor3=Color3.fromRGB(30,30,38);image.Image=card.image or '';image.ScaleType=Enum.ScaleType.Fit;image.Parent=surface
+ local label=Instance.new('TextLabel');label.Position=UDim2.fromScale(0,.8);label.Size=UDim2.fromScale(1,.2);label.BackgroundColor3=Color3.fromRGB(20,20,27);label.TextColor3=Color3.new(1,1,1);label.TextScaled=true;label.TextWrapped=true;label.Text=card.name;label.Parent=surface
+ for _,jointName in ipairs({'LeftShoulder','RightShoulder','Left Shoulder','Right Shoulder'}) do
+  local joint=character:FindFirstChild(jointName,true)
+  if joint and joint:IsA('Motor6D') then
+   raisedJoints[joint]=joint.C0
+   local sign=jointName:find('Left') and -1 or 1
+   joint.C0=joint.C0*CFrame.Angles(0,0,sign*math.rad(135))
+  end
+ end
+end
+player.CharacterAdded:Connect(function()
+ clearHeld()
+ task.wait(1)
+ if state and state.selectedCardId then showHeld(Catalog.Get(state.selectedCardId)) end
+end)
 local state=nil
 local busy=false
 local function request(action)
@@ -67,16 +104,19 @@ updateInventory=function()
  for i,item in ipairs(items) do
   local card=item.card
   local selected=state.selectedCardId==card.id
-  local caption=card.name..' x'..tostring(item.qty)..' | '..tostring(card.income)..'/s'
-  local btn=create('TextButton',inventoryScroll,{LayoutOrder=i,Size=UDim2.fromOffset(110,52),BackgroundColor3=selected and Color3.fromRGB(72,115,88) or Color3.fromRGB(46,53,75),Text=caption,TextWrapped=true,TextScaled=true,TextColor3=Catalog.Colors[card.rarity] or Color3.new(1,1,1),Font=Enum.Font.GothamBold,BorderSizePixel=0})
-  create('UICorner',btn,{CornerRadius=UDim.new(0,7)})
+  local btn=create('TextButton',inventoryScroll,{LayoutOrder=i,Size=UDim2.fromOffset(76,76),BackgroundColor3=Color3.fromRGB(65,65,70),Text='',BorderSizePixel=0})
+  create('UIStroke',btn,{Color=selected and Color3.fromRGB(255,255,255) or Color3.fromRGB(125,125,130),Thickness=selected and 4 or 2})
+  local art=create('ImageLabel',btn,{Position=UDim2.fromOffset(4,4),Size=UDim2.new(1,-8,1,-8),BackgroundTransparency=1,Image=card.image or '',ScaleType=Enum.ScaleType.Fit})
+  if not card.image or card.image=='' then
+   create('TextLabel',art,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text=string.sub(card.name,1,2),TextScaled=true,TextColor3=Catalog.Colors[card.rarity] or Color3.new(1,1,1),Font=Enum.Font.GothamBold})
+  end
+  create('TextLabel',btn,{AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(1,1),Size=UDim2.fromOffset(28,19),BackgroundTransparency=.25,BackgroundColor3=Color3.fromRGB(0,0,0),Text='x'..item.qty,TextColor3=Color3.new(1,1,1),TextSize=13,Font=Enum.Font.GothamBold})
   btn.MouseButton1Click:Connect(function()
    local result=request('select:'..card.id)
-   if result and not result.error then notice.Text='Selecionada: '..card.name..'. Pressione E em um slot vazio.' end
+   if result and not result.error then showHeld(card);notice.Text='Carta equipada: '..card.name end
   end)
  end
- inventoryScroll.CanvasSize=UDim2.fromOffset(#items*116,0)
- inventoryTitle.Text='INVENTARIO | '..#items..' tipos de cartas | Clique para selecionar'
+ inventoryScroll.CanvasSize=UDim2.fromOffset(#items*81,0)
 end
 local function clear()
  for _,child in ipairs(scroller:GetChildren()) do if child:IsA('TextLabel') or child:IsA('Frame') then child:Destroy() end end
@@ -122,7 +162,7 @@ local function collection()
  if not state then return end
  local owned={}
  for id,qty in pairs(state.collection) do local card=Catalog.Get(id);if card then table.insert(owned,{card=card,qty=qty}) end end
- table.sort(owned,function(a,b) return a.card.power>b.card.power end)
+ table.sort(owned,function(a,b) return a.card.income>b.card.income end)
  notice.Text=string.format('Coleção: %d/%d | Na base: %d/6 | Feche o menu e use E nos slots',#owned,#Catalog.Cards,(function() local n=0;for _ in pairs(state.slots or {}) do n+=1 end;return n end)())
  if #owned==0 then cardTile(Catalog.Cards[1],0) end
  for _,item in ipairs(owned) do cardTile(item.card,item.qty) end
