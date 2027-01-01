@@ -91,8 +91,8 @@ local function spawnRailCard()
   data.collection[card.id]=(data.collection[card.id] or 0)+1
   model:Destroy()
  end)
- local startZ=-182
- local endZ=182
+ local startZ=-194
+ local endZ=194
  local duration=75
  local started=os.clock()
  local connection
@@ -186,8 +186,11 @@ remote.OnServerInvoke=function(player,action)
  local data=sessions[player]
  if not data then return {error='Dados ainda carregando'} end
  local now=os.clock()
- if now-(lastRequest[player] or 0)<0.2 then return {error='Aguarde um instante'} end
- lastRequest[player]=now
+ local key=action:match('^select:') and 'select' or 'general'
+ local times=lastRequest[player] or {}
+ lastRequest[player]=times
+ if times[key] and now-times[key]<(key=='select' and .05 or .2) then return {error='Aguarde um instante'} end
+ times[key]=now
  if action=='state' then return {state=snapshot(data)} end
  if action=='open' then
   if data.coins<Catalog.PackPrice then return {error='Moedas insuficientes',state=snapshot(data)} end
